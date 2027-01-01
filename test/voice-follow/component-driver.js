@@ -17,7 +17,7 @@ const REPLAY_START = Date.UTC(2026, 0, 1);
 // What the component imports only to draw (these tests and a replay have no screen).
 const isDrawingOnly = (id) =>
   /\/(common\/sttm-ui|results-translit)$/.test(id) ||
-  /^(react-dom|\.\/(autopilotSlot|AudioCaptureIcon|AutopilotSettingsMenu|AutopilotSettingsPanel|HwCheck|HelpLinks|MicAdvice|ModelDownload|PresenceCheck|phoneLink|PhoneMic)(\.jsx)?)$/.test(
+  /^(react-dom|\.\/(autopilotSlot|AudioCaptureIcon|AutopilotSettingsMenu|AutopilotSettingsPanel|HwCheck|HelpLinks|MicAdvice|ModelDownload|phoneLink|PhoneMic|StartScreen)(\.jsx)?)$/.test(
     id,
   );
 const drawnNothing = new Proxy(() => null, {
@@ -119,8 +119,9 @@ async function createDriver({
   };
   // Every state setter reports to onState(value, setterName): the name is the one the component
   // gives the setter (see the useState marker in load), so a test can say which state changed.
-  const useState = (value) => [value, (next) => onState(next)];
-  useState.named = (name) => (value) => [value, (next) => onState(next, name)];
+  const firstOf = (value) => (typeof value === 'function' ? value() : value); // as React does
+  const useState = (value) => [firstOf(value), (next) => onState(next)];
+  useState.named = (name) => (value) => [firstOf(value), (next) => onState(next, name)];
   const react = {
     useState,
     useRef: (value) => ({ current: value }),

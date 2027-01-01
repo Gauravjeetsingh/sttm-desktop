@@ -1,0 +1,99 @@
+// The download along the foot of the Autopilot setup (SetupDownload.jsx)
+.vf-setup-dl {
+  width: 100%;
+  flex: none;
+  padding: 10px 14px;
+  border: 1px solid var(--vf-line);
+  border-radius: $control-radius;
+  background: var(--vf-card);
+  color: var(--vf-ink);
+  font-size: 12px;
+  line-height: 1.4;
+  text-align: left;
+
+  &.is-ready,
+  &.is-below,
+  &.is-failed {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+
+    > i,
+    > svg {
+      flex: none;
+    }
+  }
+  &.is-ready > i,
+  &.is-ready > svg {
+    color: var(--vf-good);
+  }
+  &.is-below > i,
+  &.is-below > svg,
+  &.is-failed > i,
+  &.is-failed > svg {
+    color: var(--vf-care);
+  }
+}
+.vf-setup-dl-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 12px;
+}
+.vf-setup-dl-title {
+  font-size: 13px;
+  font-weight: 600;
+}
+.vf-setup-dl-size {
+  color: var(--vf-muted);
+  font-variant-numeric: tabular-nums;
+}
+.vf-setup-dl-note {
+  color: var(--vf-muted);
+}
+.vf-setup-dl-bar {
+  height: 4px;
+  margin: 7px 0 6px;
+  border-radius: 4px;
+  background: var(--vf-line);
+  overflow: hidden;
+
+  span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--vf-ink);
+    transition: width 0.2s ease;
+  }
+}
+// In the narrow pane the Try again button goes below the text.
+.vf-setup-dl.is-failed {
+  flex-wrap: wrap;
+}
+.vf-setup-dl-text {
+  flex: 1 1 170px;
+  min-width: 0;
+}
+.vf-setup-dl-retry {
+  flex: none;
+  padding: 6px 12px;
+  border: 1px solid var(--vf-control);
+  border-radius: $control-radius;
+  background: transparent;
+  color: var(--vf-ink);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+
+  &:hover {
+    background: var(--vf-line);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vf-setup-dl-bar span {
+    transition: none;
+  }
+}

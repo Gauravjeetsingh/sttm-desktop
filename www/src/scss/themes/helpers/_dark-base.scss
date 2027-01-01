@@ -13,8 +13,6 @@
   $highlight-bg: $dull-blue;
   $highlight-text: $transparent-blue;
   color: $text-base;
-  $button-bg: $princeton-orange;
-  $tray-bg: $philippine-gray;
 
   a {
     color: $white;
@@ -138,6 +136,24 @@
     // The same colors, light enough for a dark ground.
     --vf-good: #43ac6a;
     --vf-care: #f39c1d;
+    --vf-alert: #ff9c94;
+  }
+
+  // The volume label of Autopilot, light enough for a dark ground.
+  .vf-ap-vol {
+    &.is-none {
+      color: #ff9c94;
+    }
+    &.is-low {
+      color: #f5c451;
+    }
+    &.is-good {
+      color: #93d67c;
+    }
+    &.is-great {
+      color: #a6e38f;
+      background: rgba(107, 191, 59, 0.22);
+    }
   }
 
   // The connection guide's drawings.
@@ -226,32 +242,26 @@
 
   .pane-footer {
     .clear-pane {
-      background-color: $black;
+      background-color: $bg-main;
+    }
 
-      .quick-tray > i {
-        color: $white;
-      }
-
-      .footer-toggler-inactive {
-        background: $tray-bg;
-      }
-
-      .footer-toggler {
-        background-color: $tray-bg;
-      }
+    .clear-history {
+      color: $text-bright;
     }
   }
 
   .shortcut-drawer {
-    background: $tray-bg;
+    background: $bg-main;
   }
 
+  .quick-tray,
   .tray-item-icon {
-    background: $button-bg;
-  }
+    background-color: $bg-alt;
+    color: $text-bright;
 
-  .tray-item-icon {
-    color: $white;
+    &:hover {
+      background-color: $highlight-bg;
+    }
   }
 
   &.shortcut-tray-true .shortcut-toggle {

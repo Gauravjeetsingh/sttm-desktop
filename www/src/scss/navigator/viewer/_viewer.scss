@@ -22,3 +22,9 @@
     background: none !important;
   }
 }
+
+// The preview keeps the display's shape and can be shorter than its pane. It starts at the top, so
+// the space above the slide's tools matches the space beside them.
+.navigator-row .viewer-pane .viewer-content {
+  align-items: flex-start;
+}

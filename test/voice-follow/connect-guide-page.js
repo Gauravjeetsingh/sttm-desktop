@@ -16,7 +16,9 @@ function load(file) {
   const requireForTest = (id) => {
     if (id === 'electron') return { shell: { openExternal: async () => {} } };
     if (/\/i18n$/.test(id)) return { i18n: { t: (key) => key.split('.').pop() } };
-    if (id === './ConnectGuide') return load(path.join(path.dirname(file), 'ConnectGuide.jsx'));
+    if (id === './ConnectGuide' || id === './MixerGuide')
+      return load(path.join(path.dirname(file), `${id}.jsx`));
+    if (id === './usePopup') return load(path.join(path.dirname(file), 'usePopup.js'));
     if (/\/mic-check$/.test(id)) return load(path.join(MAIN, 'common/mic-check/index.jsx'));
     return real(id);
   };
@@ -53,9 +55,14 @@ const click = async (selector, nth = 0) => {
   el.click();
   await settle();
 };
-const warned = () => all('.vf-mic-warn').length === 1;
+const warned = () => all('.vf-sd-advice.is-care').length === 1;
 const title = () => document.querySelector('#vf-cg-title').textContent;
 
+// "Read Guide", then "How to connect" on the short guide.
+const openGuide = async () => {
+  await click('.vf-sd-advice button');
+  await click('.vf-mg-how');
+};
 // The guide open on a computer with these microphones, listening through the laptop's.
 const open = async (mics, onPhone) => {
   localStorage.clear();
@@ -70,7 +77,7 @@ const open = async (mics, onPhone) => {
   const root = createRoot(document.getElementById('root'));
   root.render(React.createElement(Panel));
   await settle();
-  await click('.vf-mic-warn-how');
+  await openGuide();
   return { now, close: () => root.unmount() };
 };
 const escape = async () => {
@@ -129,11 +136,11 @@ exports.walk = async () => {
   seen.keptLaptop.after = guide.now.mic;
   seen.keptLaptop.open = all('.vf-cg').length > 0;
   seen.warning.keptLaptop = warned();
-  await click('.vf-mic-warn-how');
+  await openGuide();
   await otherOptions();
   await click('.vf-cg-card', 2); // Set it up later
   seen.warning.later = warned() && all('.vf-cg').length === 0;
-  seen.warning.buttons = all('.vf-mic-warn button').length;
+  seen.warning.buttons = all('.vf-sd-advice button').length;
   guide.close();
   return seen;
 };

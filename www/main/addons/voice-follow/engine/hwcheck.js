@@ -152,9 +152,9 @@ function summary(r, version) {
   const head = r.error
     ? `Check failed: ${r.error}`
     : {
-        great: 'Great: runs Khalis Autopilot comfortably',
-        ok: 'Meets the minimum for Khalis Autopilot',
-        below: 'Below the minimum: Khalis Autopilot may fall behind',
+        great: 'Great: runs Autopilot comfortably',
+        ok: 'Meets the minimum for Autopilot',
+        below: 'Below the minimum: Autopilot may fall behind',
       }[r.verdict];
   const pace = r.error
     ? ''
@@ -164,7 +164,7 @@ function summary(r, version) {
           : `finding ${r.pass10Ms} ms per 10 s window, following ${r.pass4Ms} ms per 4 s window`
       })`;
   return `${head}${pace} | ${s.cpu}, ${s.cores} cores, ${s.ramGb} GB RAM, ${s.os} ${s.arch}${
-    version ? ` | Khalis Autopilot ${version}` : ''
+    version ? ` | Autopilot ${version}` : ''
   }`;
 }
 

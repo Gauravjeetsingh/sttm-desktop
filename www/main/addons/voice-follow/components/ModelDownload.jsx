@@ -1,6 +1,6 @@
 // The speech model is not in the installer: the first Start downloads it (engine/model-manager.js). Before
 // that, one line says so; during it, a bar shows how far it is, whether or not Autopilot was stopped.
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useSyncExternalStore } from 'react';
 import PropTypes from 'prop-types';
 import { i18n } from '../../../common/i18n';
 
@@ -16,8 +16,14 @@ export const useModelDownload = () => {
   return now;
 };
 
+/** The download begun during the setup (engine/prefetch.js): { status, percent, mb, totalMb, ... }. */
+export const usePrefetch = () => useSyncExternalStore(engine.onPrefetch, engine.prefetchState);
+
 const ModelDownload = ({ starting = false }) => {
-  const now = useModelDownload();
+  const waited = useModelDownload();
+  const ahead = usePrefetch();
+  // Not started yet, but the setup's download goes on: show that one.
+  const now = waited || (ahead.status === 'downloading' ? ahead : null);
   if (!now) {
     const mb = engine.downloadMb();
     return mb ? (

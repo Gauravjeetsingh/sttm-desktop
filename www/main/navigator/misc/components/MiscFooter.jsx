@@ -54,13 +54,15 @@ export const MiscFooter = ({ waheguruSlide, moolMantraSlide, blankSlide, anandSa
     >
       <div className="clear-pane">
         <div
-          className={`quick-tray ${shortcutTray ? 'footer-toggler-inactive' : 'footer-toggler'}`}
+          className="quick-tray"
           onClick={() => {
             toggleTray(!shortcutTray);
           }}
         >
-          <i className={`${shortcutTray ? 'fa fa-caret-down' : 'fa fa-caret-up'}`} />
           <span>{i18n.t(`SHORTCUT_TRAY.QUICK_INSERT`)}</span>
+          <svg className="quick-tray-chevron" viewBox="0 0 10 6" aria-hidden="true">
+            <path d="M1 5l4-4 4 4" />
+          </svg>
         </div>
         <a className="clear-history" onClick={clearHistory}>
           <i className="fa fa-history" />

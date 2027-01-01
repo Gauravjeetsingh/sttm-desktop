@@ -73,8 +73,15 @@ function ShabadDeck() {
   const verseRefKeys = useRef([]);
 
   const hasInstructions = useMemo(() => activeVerse.some((v) => v.English), [activeVerse]);
-  const hasTranslation = useMemo(() => activeVerse.some((v) => v.Translations), [activeVerse]);
-  const hasGurmukhi = useMemo(() => activeVerse.some((v) => v.Gurmukhi), [activeVerse]);
+  // With nothing open, Quick Tools lists every row, so the slide can be set up beforehand.
+  const hasTranslation = useMemo(
+    () => !activeVerse.length || activeVerse.some((v) => v.Translations),
+    [activeVerse],
+  );
+  const hasGurmukhi = useMemo(
+    () => !activeVerse.length || activeVerse.some((v) => v.Gurmukhi),
+    [activeVerse],
+  );
 
   const baniLengthCols = {
     short: 'existsSGPC',

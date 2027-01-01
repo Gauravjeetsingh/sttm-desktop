@@ -1,48 +1,33 @@
 // The Autopilot tab where Autopilot is not open yet (rules: ../access.js): sign in once, join the
-// waitlist, say who you are (../accessRequest.js), or wait for our approval.
+// waitlist, or wait for our approval. The details are asked in the setup (AutopilotSetup.jsx).
 import React, { useState } from 'react';
 import PropTypes from 'prop-types';
 import { useStoreActions, useStoreState } from 'easy-peasy';
 import { i18n } from '../../../common/i18n';
-import { startsAfterDetails } from '../access';
 import DetailsForm from './DetailsForm';
+import SetupFrame from './SetupFrame';
 import { checkAutopilotRequest } from '../../../gradual-releases/autopilot';
 
 const { shell } = require('electron');
 
 const t = (key) => i18n.t(`VOICE_FOLLOW.${key}`);
+const FORM_ID = 'vf-pending-details';
 
 const AutopilotGate = ({ access }) => {
-  const { autopilotWaitlistUrl, autopilotLevel, autopilotRequest } = useStoreState(
-    (state) => state.app,
-  );
-  const { setOverlayScreen, setAutopilotStartAsked } = useStoreActions((actions) => actions.app);
+  const { autopilotWaitlistUrl, autopilotRequest } = useStoreState((state) => state.app);
+  const { setOverlayScreen } = useStoreActions((actions) => actions.app);
   const [isEditing, setIsEditing] = useState(false);
-  const editing = access === 'pending' && isEditing;
-  let submit = autopilotLevel === 'approval' ? 'DETAILS_BUTTON_APPROVAL' : 'DETAILS_BUTTON';
-  if (editing) submit = 'DETAILS_SAVE';
 
-  if (access === 'details' || editing) {
+  if (access === 'pending' && isEditing) {
+    const close = () => setIsEditing(false);
     return (
-      <div className="vf-autopilot is-idle is-details">
-        <div className="vf-ap-start vf-ap-details">
-          <div className="vf-ap-start-text">
-            <div className="vf-ap-start-title">
-              {t(editing ? 'DETAILS_EDIT_TITLE' : 'DETAILS_TITLE')}
-            </div>
-            <div className="vf-ap-start-desc">{t('DETAILS_DESC')}</div>
-          </div>
-          <DetailsForm
-            key={editing ? 'edit' : 'first'}
-            button={submit}
-            onCancel={editing ? () => setIsEditing(false) : undefined}
-            onSaved={() => {
-              setIsEditing(false);
-              if (!editing) setAutopilotStartAsked(startsAfterDetails(autopilotLevel));
-            }}
-          />
-        </div>
-      </div>
+      <SetupFrame
+        title={t('DETAILS_EDIT_TITLE')}
+        back={{ label: t('DETAILS_CANCEL'), onClick: close }}
+        next={{ label: t('DETAILS_SAVE'), form: FORM_ID }}
+      >
+        <DetailsForm formId={FORM_ID} onSaved={close} />
+      </SetupFrame>
     );
   }
 
@@ -59,7 +44,7 @@ const AutopilotGate = ({ access }) => {
 
   return (
     <div className="vf-autopilot is-idle">
-      <div className="vf-ap-start is-denied vf-ap-card">
+      <div className={`vf-ap-start is-denied vf-ap-card${pending ? ' is-pending' : ''}`}>
         {pending && (
           <div className="vf-ap-badge">
             <i className="fa fa-clock-o" aria-hidden="true" />
@@ -72,11 +57,19 @@ const AutopilotGate = ({ access }) => {
         {!noPage && (
           <div className="vf-ap-actions">
             {pending && (
-              <button type="button" className="vf2-switch" onClick={() => setIsEditing(true)}>
+              <button
+                type="button"
+                className="vf2-switch disable-kb-shortcuts"
+                onClick={() => setIsEditing(true)}
+              >
                 {t('DETAILS_EDIT')}
               </button>
             )}
-            <button type="button" className="vf2-switch is-primary" onClick={onClick}>
+            <button
+              type="button"
+              className="vf2-switch is-primary disable-kb-shortcuts"
+              onClick={onClick}
+            >
               {t(pending ? 'PENDING_BUTTON' : `${name}_BUTTON`)}
             </button>
           </div>
@@ -87,7 +80,7 @@ const AutopilotGate = ({ access }) => {
 };
 
 AutopilotGate.propTypes = {
-  access: PropTypes.oneOf(['signIn', 'waitlist', 'details', 'pending']).isRequired,
+  access: PropTypes.oneOf(['signIn', 'waitlist', 'pending']).isRequired,
 };
 
 export default AutopilotGate;

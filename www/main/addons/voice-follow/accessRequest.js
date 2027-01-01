@@ -56,6 +56,7 @@ const requestState = (saved) => ({
 // awaited. (Details an earlier version kept have no `sentVersion`, so they go once too.)
 const needsSending = (saved, level, version) => {
   if (!saved || !saved.filledAt) return false;
+  if (saved.local) return false; // test details, given to a run from the code (gradual-releases/autopilot.js)
   if (!saved.sentAt || saved.sentVersion !== version) return true;
   return level === 'approval' && !saved.approved;
 };

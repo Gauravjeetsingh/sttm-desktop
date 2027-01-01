@@ -11,9 +11,9 @@ import { setAutopilotSlot } from '../../../addons/voice-follow/components/autopi
 import AudioCaptureIcon from '../../../addons/voice-follow/components/AudioCaptureIcon';
 import useAutopilotAccess from '../../../addons/voice-follow/components/useAutopilotAccess';
 import AutopilotGate from '../../../addons/voice-follow/components/AutopilotGate';
-import AutopilotWelcome, {
-  readWelcomed,
-} from '../../../addons/voice-follow/components/AutopilotWelcome';
+import AutopilotSetup, {
+  useAutopilotSetup,
+} from '../../../addons/voice-follow/components/AutopilotSetup';
 import AutopilotIntro from '../../../addons/voice-follow/components/AutopilotIntro';
 import AutopilotSettingsMenu from '../../../addons/voice-follow/components/AutopilotSettingsMenu';
 
@@ -33,10 +33,7 @@ const readTabSeen = () => {
 
 // tabsEnd: shown at the right end of the tabs row (single display puts its minimize button there).
 const SearchPane = ({ className, tabsEnd }) => {
-  const { autopilotEnabled, autopilotLive, autopilotLevel, autopilotPresence } = useStoreState(
-    (state) => state.app,
-  );
-  const isAsking = ['ask', 'unanswered', 'urgent'].includes(autopilotPresence);
+  const { autopilotEnabled, autopilotLive, autopilotLevel } = useStoreState((state) => state.app);
   const { setAutopilotEnabled } = useStoreActions((actions) => actions.app);
   const { access, showAutopilot } = useAutopilotAccess();
   const isOpen = access === 'open';
@@ -52,8 +49,8 @@ const SearchPane = ({ className, tabsEnd }) => {
     }
   }, [isAutopilot, tabSeen]);
   const isNew = !isAutopilot && !tabSeen;
-  // The first time Autopilot is open here, a short welcome comes before it.
-  const [welcomed, setWelcomed] = useState(readWelcomed);
+  // The first time, a short setup comes before Autopilot.
+  const setup = useAutopilotSetup(access);
 
   return (
     <div
@@ -91,24 +88,21 @@ const SearchPane = ({ className, tabsEnd }) => {
             <span className="vf-tab-beta">{i18n.t('VOICE_FOLLOW.BETA')}</span>
             {isNew && <span className="vf-tab-chip">New</span>}
             {isOpen && autopilotLive && (
-              <span
-                className={classNames('search-pane-tab-live', isAsking && 'is-asking')}
-                title={i18n.t(`VOICE_FOLLOW.PRESENCE.${isAsking ? 'TITLE' : 'LISTENING'}`)}
-              />
+              <span className="search-pane-tab-live" title={i18n.t('VOICE_FOLLOW.TAB_LISTENING')} />
             )}
             {(isOpen || autopilotLevel === 'open') && !isAutopilot && (
               <AutopilotIntro onStart={() => setAutopilotEnabled(true)} />
             )}
           </a>
           {/* Not listening: the gear is in the pane (AutopilotSettingsToggle in VoiceFollow.jsx). */}
-          {isAutopilot && isOpen && welcomed && autopilotLive && <AutopilotSettingsMenu />}
+          {isAutopilot && isOpen && !setup.step && autopilotLive && <AutopilotSettingsMenu />}
           {!isAutopilot && <AutopilotSettingsMenu searchOnly />}
           {tabsEnd}
         </div>
       )}
-      {isAutopilot && !isOpen && <AutopilotGate access={access} />}
-      {isAutopilot && isOpen && !welcomed && <AutopilotWelcome onDone={() => setWelcomed(true)} />}
-      {isAutopilot && isOpen && welcomed && <Pane content={AutopilotContent} />}
+      {isAutopilot && setup.step && <AutopilotSetup access={access} {...setup} />}
+      {isAutopilot && !setup.step && !isOpen && <AutopilotGate access={access} />}
+      {isAutopilot && !setup.step && isOpen && <Pane content={AutopilotContent} />}
       {!isAutopilot && <Pane header={SearchHeader} content={SearchContent} footer={SearchFooter} />}
     </div>
   );

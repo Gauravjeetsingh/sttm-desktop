@@ -52,7 +52,7 @@ export const singleDisplayFooter = () => {
       >
         {/* Keyed: Font Awesome swaps the icon for an svg, which React cannot change in place. */}
         <span className="tab-switch-icon" key={isAutopilot ? 'autopilot' : 'search'}>
-          {isAutopilot ? <AudioCaptureIcon size={20} /> : <i className="fa fa-search" />}
+          {isAutopilot ? <AudioCaptureIcon size={18} /> : <i className="fa fa-search" />}
         </span>
       </button>
       <button

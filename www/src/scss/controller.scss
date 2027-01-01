@@ -294,11 +294,9 @@ ul {
         height: 18px;
       }
 
-      // As large as the Font Awesome icons beside it, and on their line: its drawing has 2px of empty
-      // space on every side.
+      // On the line of the Font Awesome icons beside it.
       .audio-capture-icon {
-        margin: 0 -2px;
-        vertical-align: calc(-0.125em - 2px);
+        vertical-align: -0.125em;
       }
 
       &.active {

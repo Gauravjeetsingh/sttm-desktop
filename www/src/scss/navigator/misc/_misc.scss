@@ -2,7 +2,7 @@
 //Heights
 $misc-header: 40px;
 $misc-footer-inactive: 40px;
-$misc-footer-active: 70px;
+$misc-footer-active: 62px;
 
 .misc-pane {
   @include pane-containers;
@@ -70,19 +70,29 @@ $misc-footer-active: 70px;
       @include flex($jc-value: space-between);
       height: 40px;
       transition: 0.5s all ease;
+      // Smaller than the bar, with the same space above, below and beside it
       .quick-tray {
+        @include flex($jc-value: center, $width: fit-content);
+        border-radius: $control-radius;
         cursor: pointer;
-
-        span {
-          color: $white;
-          margin-left: 6px;
-        }
+        font-size: 12px; // as the Quick Tools and Padding Tools headers
+        font-weight: bold;
+        gap: 8px;
+        height: 30px;
+        margin-left: 5px;
+        padding: 0 10px;
+        transition: background-color 0.2s ease;
+        white-space: nowrap;
       }
-      .footer-toggler {
-        padding: 12px;
-      }
-      .footer-toggler-inactive {
-        padding: 12px;
+      .quick-tray-chevron {
+        fill: none;
+        height: 6px;
+        stroke: currentColor;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-width: 1.5;
+        transition: transform 0.2s ease;
+        width: 10px;
       }
       .clear-history {
         cursor: pointer;
@@ -95,33 +105,24 @@ $misc-footer-active: 70px;
     }
     &.shortcut-tray-active {
       bottom: 0px;
+
+      .quick-tray-chevron {
+        transform: rotate(180deg);
+      }
     }
     .shortcut-drawer.shortcut-drawer-active {
       @include flex($jc-value: space-evenly);
-      height: 70px;
+      height: 62px;
       .tray-item-icon {
+        border-radius: $control-radius;
         cursor: pointer;
         font-size: 14px;
-        height: 54px;
+        height: 46px;
         line-height: 1.15em;
-        padding: 10px;
-        transition: transform 0.3s ease;
+        padding: 6px 10px; // two lines of a long label fit
+        transition: background-color 0.2s ease;
 
         @include flex($jc-value: center, $width: fit-content);
-
-        // Scale, don't resize: resizing reflows the panes and can loop the hover.
-        &:hover {
-          transform: scale(1.1);
-        }
-
-        // Outer buttons grow inwards so they never stick out of the drawer.
-        &:first-child {
-          transform-origin: left center;
-        }
-
-        &:last-child {
-          transform-origin: right center;
-        }
       }
     }
     .shortcut-drawer {
@@ -132,6 +133,11 @@ $misc-footer-active: 70px;
       }
     }
   }
+}
+
+.fav-results .button,
+.history-order select {
+  border-radius: $control-radius;
 }
 
 .history-results {

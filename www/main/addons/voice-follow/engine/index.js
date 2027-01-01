@@ -17,6 +17,7 @@ const { FollowerV2, setEarlyStop, setPaathSung } = require('./follower2');
 const NITNEM = require('./assets/nitnem-lines');
 const { partialRatio } = require('./fuzz');
 const modelManager = require('./model-manager');
+const prefetch = require('./prefetch');
 const pace = require('./pace');
 const speechMusic = require('./speech-music');
 const speechModel = require('./speech-model');
@@ -205,6 +206,10 @@ async function ready() {
   return inferPromise;
 }
 
+// Get the files the first Start needs, and then the rest, without loading anything (prefetch.js). ready()
+// called meanwhile waits for the same downloads.
+const fetchAhead = () => prefetch.start(nextModel());
+
 // What the first Start downloads in all, in MB. 0 = the next Start needs no download.
 const downloadMb = () =>
   loadedInfer || isReady() ? 0 : modelManager.downloadMb() + speechMusic.downloadMb();
@@ -255,6 +260,9 @@ module.exports = {
   downloadMb,
   downloading: modelManager.downloading,
   onDownload: modelManager.onDownload,
+  prefetch: fetchAhead,
+  prefetchState: prefetch.state,
+  onPrefetch: prefetch.onChange,
   recheckModel,
   applyPick,
   perfStats,

@@ -190,12 +190,25 @@ function removeOldModels() {
 
 // A download that failed, in words for the panel.
 const problem = (e) => {
+  let reason = 'offline';
   let why = `Check the internet connection (${e.message}), then press Start again: it goes on from where it stopped.`;
-  if (e.code === 'ENOSPC') why = 'There is not enough free space on this computer.';
-  else if (e.final) why = `The download server refused it (${e.message}). Please try again later.`;
+  if (e.code === 'ENOSPC') {
+    reason = 'space';
+    why = 'There is not enough free space on this computer.';
+  } else if (e.final) {
+    reason = 'refused';
+    why = `The download server refused it (${e.message}). Please try again later.`;
+  }
   return Object.assign(new Error(`the voice model could not be downloaded. ${why}`), {
     code: 'MODEL_DOWNLOAD',
+    reason,
   });
+};
+
+// This install has no speech model to download.
+const notInstalled = (model, file) => {
+  const why = model.missing || `the speech model file is missing: ${file}`;
+  return Object.assign(new Error(`${why}. ${MISSING_MESSAGE}`), { reason: 'install' });
 };
 
 // The path of the model's large file, downloaded first if it is not here yet; otherwise a clear reason
@@ -203,10 +216,7 @@ const problem = (e) => {
 async function ensureModel(model = speechModel.active()) {
   const file = pathOf(model);
   if (isReady(model)) return file;
-  if (!model.download) {
-    const reason = model.missing || `the speech model file is missing: ${file}`;
-    throw new Error(`${reason}. ${MISSING_MESSAGE}`);
-  }
+  if (!model.download) throw notInstalled(model, file);
   const { bytes } = model.download;
   show(progressAt(sizeOf(`${file}.part`), bytes));
   try {
@@ -219,6 +229,16 @@ async function ensureModel(model = speechModel.active()) {
   removeOldModels();
   return file;
 }
+
+// What is to be downloaded for this model: { source, dest }, or null when it is here (prefetch.js).
+function missingFile(model) {
+  if (isReady(model)) return null;
+  const dest = pathOf(model);
+  if (!model.download) throw notInstalled(model, dest);
+  return { source: model.download, dest };
+}
+// How much of it an earlier download left.
+const partSize = (dest) => sizeOf(`${dest}.part`);
 
 // Every model that is not here yet, whichever one runs, so that changing between them never has to wait
 // for a download. Quiet: the panel shows a download only when somebody waits for it (ensureModel).
@@ -244,6 +264,10 @@ async function removeIfDamaged(model) {
 module.exports = {
   ensureModel,
   fetchAll,
+  missingFile,
+  partSize,
+  problem,
+  removeOldModels,
   isReady,
   downloadMb,
   downloading,

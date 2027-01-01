@@ -75,7 +75,7 @@ describe('Khalis Autopilot connection guide', () => {
       laptopBack: true,
       keptLaptop: true,
       later: true,
-      buttons: 1, // "How to connect", and nothing to close it
+      buttons: 1, // "Read guide", and nothing to close it
     });
   });
 });

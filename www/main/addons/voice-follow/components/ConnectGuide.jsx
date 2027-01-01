@@ -1,6 +1,6 @@
 // The connection guide: a pop-up over STTM that walks a sevadaar, one question at a time, from
 // "Is STTM on the same computer as your livestream?" to the mixer heard through the right input.
-// Opened by "How to connect" on the microphone warning (MicAdvice.jsx). Design: the "Mixer setup
+// Opened by "Read guide" on the microphone warning (MicAdvice.jsx). Design: the "Mixer setup
 // guide mockups" canvas; drawings in connectGuideArt.js.
 //
 // Paths (each answer opens the next screen; Back returns the way the sevadaar came):
@@ -22,6 +22,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import PropTypes from 'prop-types';
 import { i18n } from '../../../common/i18n';
+import usePopup from './usePopup';
 import { micKind, useInputLevel } from '../../../common/mic-check';
 
 const { shell } = require('electron');
@@ -245,6 +246,7 @@ const ConnectGuide = ({
   onPickMic = () => {},
   onPhone = null,
   onStart = () => {},
+  startLabel = '',
 }) => {
   const [trail, setTrail] = useState(['start']);
   // Whether the mixer's USB port is free for STTM: set by the port answers, read by "near".
@@ -311,14 +313,7 @@ const ConnectGuide = ({
     found = { ok: false, text: g('MIXER_NOT_FOUND') };
   }
 
-  // Closing gives the keyboard back to the button that opened the guide. (Before the effect below,
-  // which moves it to the pop-up.)
-  useEffect(() => {
-    const opener = document.activeElement;
-    return () => {
-      if (opener && opener.isConnected && opener.focus) opener.focus();
-    };
-  }, []);
+  usePopup(cardRef, onClose); // before the effect below, which moves the keyboard to the pop-up
 
   // Each screen starts at the top, with the keyboard on the pop-up.
   useEffect(() => {
@@ -341,33 +336,6 @@ const ConnectGuide = ({
     };
     el.addEventListener('click', onLink);
     return () => el.removeEventListener('click', onLink);
-  }, []);
-
-  const closeRef = useRef(onClose);
-  closeRef.current = onClose;
-  useEffect(() => {
-    // The pop-up takes the keyboard: Esc closes it, Tab stays inside, nothing reaches the slides.
-    const onKey = (e) => {
-      const card = cardRef.current;
-      if (!card) return;
-      e.stopPropagation();
-      if (e.key === 'Tab') {
-        const items = [...card.querySelectorAll('button, a[href], select')];
-        const i = items.indexOf(document.activeElement);
-        let next = e.shiftKey ? i - 1 : i + 1;
-        if (i < 0) next = e.shiftKey ? items.length - 1 : 0;
-        e.preventDefault();
-        items[(next + items.length) % items.length].focus();
-        return;
-      }
-      if (!card.contains(document.activeElement)) {
-        e.preventDefault();
-        card.focus();
-      }
-      if (e.key === 'Escape') closeRef.current();
-    };
-    document.addEventListener('keydown', onKey, true);
-    return () => document.removeEventListener('keydown', onKey, true);
   }, []);
 
   const follow = (to) => (typeof to === 'function' ? to() : go(to));
@@ -763,8 +731,9 @@ const ConnectGuide = ({
         </div>
       ),
       cta: {
-        label: g('CTA_START'),
-        start: true,
+        label: startLabel || g('CTA_START'),
+        start: !startLabel,
+        plain: !!startLabel,
         run: () => {
           onChoose(notMixer ? 'other' : 'mixer');
           onStart();
@@ -830,7 +799,7 @@ const ConnectGuide = ({
       >
         {s.cta.start && <Icon name="mic" size={18} width={2.2} />}
         {s.cta.label}
-        {!s.cta.start && <> &rarr;</>}
+        {!s.cta.start && !s.cta.plain && <> &rarr;</>}
       </button>
     );
   }
@@ -924,6 +893,8 @@ ConnectGuide.propTypes = {
   // Given where a phone can be the microphone; without it the guide does not offer one.
   onPhone: PropTypes.func,
   onStart: PropTypes.func,
+  // The last button's text where it only closes the guide (the setup) and starts nothing.
+  startLabel: PropTypes.string,
 };
 
 export default ConnectGuide;

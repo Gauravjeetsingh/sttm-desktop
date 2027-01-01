@@ -15,12 +15,11 @@ import AutopilotSettingsPanel from './AutopilotSettingsPanel';
 import { AutopilotSettingsToggle } from './AutopilotSettingsMenu';
 import { HwTick } from './HwCheck';
 import HelpLinks from './HelpLinks';
-import MicAdvice from './MicAdvice';
-import ModelDownload, { useModelDownload } from './ModelDownload';
-import PresenceCheck from './PresenceCheck';
+import { useModelDownload } from './ModelDownload';
+import StartScreen from './StartScreen';
 
 const anvaad = require('anvaad-js');
-const { ipcRenderer, shell } = require('electron');
+const { ipcRenderer } = require('electron');
 const banidb = require('../../../banidb');
 const { slideStrings } = require('../../../common/constants/slidedb');
 // In-process native engine (onnxruntime-node): no Python sidecar, no websocket.
@@ -57,19 +56,6 @@ const { createBoard, mergeTranscript, switchProgress } = require('./liveBoard');
 const { createShelf } = require('./candidateShelf');
 const { installDemoAudio } = require('./devAudio');
 const { vfAnalytics, createRunStats } = require('./vfAnalytics');
-const { createPresence } = require('./presence');
-
-// Is somebody watching? (presence.js). Developers: VF_PRESENCE_S=30 asks after 30 s, and counts as
-// unanswered 30 s later (and shakes after 30 s more).
-const PRESENCE_TEST_MS = Number(process.env.VF_PRESENCE_S) * 1000 || undefined;
-const PRESENCE_TICK_MS = PRESENCE_TEST_MS ? 1000 : 10000;
-const PRESENCE_FIX_MS = 45000; // how long "Fix it" keeps saying what to do
-const presence = createPresence({
-  askAfterMs: PRESENCE_TEST_MS,
-  akhandAskAfterMs: PRESENCE_TEST_MS,
-  noticeAfterMs: PRESENCE_TEST_MS,
-  onOutcome: (how, seconds) => vfAnalytics.track('vf_presence', { label: how, value: seconds }),
-});
 
 /* global __recordRoute -- set by the benchmark only */
 installDemoAudio(); // developer demos only (VF_DEMO_WAV); a no-op otherwise
@@ -1443,39 +1429,17 @@ const MODES = {
   path: { label: 'Path (recitation)', profile: 'karansea' },
 };
 
-// The microphone chosen on the start screen (a deviceId; empty = the system default).
-// Per-computer convenience, so browser storage is enough.
-const MIC_PREF_KEY = 'vf-mic-device';
-const { isPhoneInput } = require('./phoneInputs');
-const micReminder = require('./micReminder');
-
-const readMicPref = () => {
-  try {
-    return window.localStorage.getItem(MIC_PREF_KEY) || '';
-  } catch (e) {
-    return '';
-  }
-};
-// Where "Open Settings" goes when the system has blocked the microphone, per platform.
-const MIC_SETTINGS_URL = {
-  darwin: 'x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone',
-  win32: 'ms-settings:privacy-microphone',
-};
-const MIC_DENIED_DESC = {
-  darwin: 'VOICE_FOLLOW.MIC_DENIED_DESC_MAC',
-  win32: 'VOICE_FOLLOW.MIC_DENIED_DESC_WIN',
-};
-// A capture error that means the microphone is blocked (not missing or busy).
-const isMicBlocked = (e) => !!e && (e.name === 'NotAllowedError' || e.name === 'SecurityError');
-const saveMicPref = (deviceId) => {
-  try {
-    if (deviceId) window.localStorage.setItem(MIC_PREF_KEY, deviceId);
-    else window.localStorage.removeItem(MIC_PREF_KEY);
-  } catch (e) {
-    // Storage unavailable: the choice lasts for this run only.
-  }
-  window.dispatchEvent(new CustomEvent('vf-mic-chosen'));
-};
+// The microphone chosen on the start screen or in the setup, and the system's permission for it.
+const {
+  isMicBlocked,
+  onMicChosen,
+  pickMic,
+  readMicAccess,
+  readMicPref,
+  shownMicOf,
+  knownMics,
+  watchMics,
+} = require('./micChoice');
 
 // Raw Float32 PCM worklet, inlined as a Blob so there is no file:// path to
 // resolve inside the packaged app. Mirrors public/voice-follow-pcm-worklet.js.
@@ -2301,10 +2265,6 @@ const VoiceFollow = () => {
     if (autopilotSlot) warmModel(0);
   }, [autopilotSlot]);
   const setAutopilotLive = useStoreActions((actions) => actions.app.setAutopilotLive);
-  const setAutopilotEnabled = useStoreActions((actions) => actions.app.setAutopilotEnabled);
-  // "Still following along?": '' | 'ask' | 'unanswered' | 'urgent' | 'fix' (the tab's dot shows it too).
-  const presenceView = useStoreState((state) => state.app.autopilotPresence);
-  const setPresenceView = useStoreActions((actions) => actions.app.setAutopilotPresence);
 
   const followerRef = useRef(null); // Follower (track a known shabad/bani)
   const recognizerRef = useRef(null); // Recognizer (blind auto-detect)
@@ -3682,13 +3642,12 @@ const VoiceFollow = () => {
   };
   const ctxRef = useRef(null);
   const streamRef = useRef(null);
-  // Microphones for the start screen's "Listening through" picker. 'default' and
-  // 'communications' are aliases of real devices, so they are not listed; the alias
-  // still tells which real device is the system default.
-  const [mics, setMics] = useState({ list: [], defaultGroup: null });
+  // Microphones for the start screen's picker.
+  const [mics, setMics] = useState(() => knownMics() || { list: [], defaultGroup: null });
   const [micId, setMicId] = useState(readMicPref);
   const micIdRef = useRef(micId);
   micIdRef.current = micId;
+  useEffect(() => onMicChosen(setMicId), []); // also chosen in the setup (SetupDevice.jsx)
   // The microphone the open audio comes from ('' the system default, null: no audio is open).
   const micOpenRef = useRef(null);
   const micHereRef = useRef(null);
@@ -3707,17 +3666,13 @@ const VoiceFollow = () => {
   // Read the system permission. Returns true when it is blocked. An unknown answer
   // (Linux, or no IPC) leaves the current state alone: a capture error decides then.
   const checkMicAccess = useCallback(async () => {
-    if (!ipcRenderer || !ipcRenderer.invoke) return false;
-    try {
-      const access = await ipcRenderer.invoke('voice-follow:mic-access');
-      if (access === 'denied' || access === 'restricted') {
-        setMicDenied(true);
-        return true;
-      }
-      if (access === 'granted' || access === 'not-determined') setMicDenied(false);
-    } catch (e) {
-      // Unknown: keep whatever the last capture attempt showed.
+    const access = await readMicAccess(ipcRenderer);
+    if (access === 'blocked') {
+      setMicDenied(true);
+      return true;
     }
+    // Unknown ('') keeps whatever the last capture attempt showed.
+    if (access) setMicDenied(false);
     return false;
   }, []);
   // Check when the panel opens, and again whenever the app comes back to the front
@@ -4079,7 +4034,7 @@ const VoiceFollow = () => {
     // Ceremonies (Anand Karaj, Antam Sanskar, …) are free-form and not supported.
     if (isCeremonyBani) {
       setStatus('error');
-      setDetail("Khalis Autopilot supports Shabads and Banis — ceremonies aren't supported yet.");
+      setDetail("Autopilot supports Shabads and Banis — ceremonies aren't supported yet.");
       return;
     }
     const isBani = isSundarGutkaBani && !!sundarGutkaBaniId;
@@ -5445,7 +5400,6 @@ const VoiceFollow = () => {
   // A sevadaar tap: adopt this shabad NOW through the same path every automatic
   // lock and switch uses, so following, the return slot and every rule behave
   // exactly as after an automatic switch. Nothing is remembered about the tap.
-  const answerPresenceRef = useRef(() => {}); // set below, where the run is known to be visible
   const pickCandidate = useCallback(
     async (c) => {
       if (!c || c.shabadId == null || lockingRef.current) return;
@@ -5468,7 +5422,6 @@ const VoiceFollow = () => {
         return;
       }
       vetoRef.current = null;
-      answerPresenceRef.current('change');
       // The screen change this tap makes (after the follower is built) is the sevadaar's.
       vfScreenRef.current.tapUntil = Date.now() + 10000;
       autopilotLock({ shabadId: c.shabadId, verseId: c.verseId, verse }, { manual: true });
@@ -7057,9 +7010,6 @@ const VoiceFollow = () => {
             }
           }
         }
-        // Nobody answers "Still following along?": a new Shabad needs a little more evidence. Not an Akhand
-        // Paath, which goes on to the next Shabad all the time.
-        const unwatchedExtra = paathSeqRef.current.on ? 0 : presence.extraWins();
         const stepSlot = (slot, sCand, lineIdx = -1) => {
           // Suppress confirmation only for identities in the tied leader set.
           const vetoed =
@@ -7096,7 +7046,7 @@ const VoiceFollow = () => {
             )
           ) {
             slot.lastScore = sCand; // eslint-disable-line no-param-reassign
-            return slot.wins >= SWITCH_CONFIRM + unwatchedExtra; // a shared line: hold the count
+            return slot.wins >= SWITCH_CONFIRM; // a shared line: hold the count
           }
           slot.wins = step.wins; // eslint-disable-line no-param-reassign
           const isNextPiece = !!(medleyNext && medleyNext.has(slot.shabadId));
@@ -7191,8 +7141,7 @@ const VoiceFollow = () => {
             Date.now() - fragRef.current.since < PC_FRAGMENT_COOLDOWN_S * 1000
           )
             assisted = false;
-          const bar =
-            (assisted ? Math.max(1, needed - 1) : needed) + (isNextPiece ? 0 : unwatchedExtra);
+          const bar = assisted ? Math.max(1, needed - 1) : needed;
           const commit = slot.wins >= (isNextPiece ? Math.max(1, bar - AARTI_NEXT_EASE) : bar);
           if (spanBlocks(commit)) return false;
           return commit;
@@ -8456,7 +8405,7 @@ const VoiceFollow = () => {
       // Switched to an unsupported content type — stop cleanly.
       stop();
       setStatus('error');
-      setDetail("Khalis Autopilot supports Shabads and Banis — ceremonies aren't supported yet.");
+      setDetail("Autopilot supports Shabads and Banis — ceremonies aren't supported yet.");
       return;
     }
     let key = null;
@@ -8571,51 +8520,6 @@ const VoiceFollow = () => {
   useEffect(() => {
     setAutopilotLive(active);
   }, [active, setAutopilotLive]);
-  // Is somebody watching? (presence.js). It asks only about a pangti that is being followed on screen.
-  const canAskRef = useRef(false);
-  canAskRef.current = active && !!currentView && !ngHoldView && !isMiscSlide;
-  const answerPresence = (how) => {
-    presence.answer(how);
-    setPresenceView(how === 'fix' ? 'fix' : '');
-  };
-  answerPresenceRef.current = answerPresence;
-  useEffect(() => {
-    if (!active) return undefined;
-    presence.begin();
-    let at = null; // Chromium also sends mousemove when the page moves under a still mouse
-    const onMove = (e) => {
-      const moved = at && (at.x !== e.screenX || at.y !== e.screenY);
-      at = { x: e.screenX, y: e.screenY };
-      if (moved) presence.used();
-    };
-    // 'vf-presence': a Sync controller with the right PIN (bani-controller/hooks/use-socket-listeners.js).
-    const uses = ['mousedown', 'wheel', 'keydown', 'touchstart', 'vf-presence'];
-    window.addEventListener('mousemove', onMove, { passive: true, capture: true });
-    uses.forEach((name) =>
-      window.addEventListener(name, presence.used, { passive: true, capture: true }),
-    );
-    let shown = '';
-    const timer = setInterval(() => {
-      const state = presence.tick({
-        akhand: paathSeqRef.current.on,
-        canAsk: canAskRef.current,
-      });
-      if (state && state !== shown) setPresenceView(state);
-      shown = state;
-    }, PRESENCE_TICK_MS);
-    return () => {
-      clearInterval(timer);
-      window.removeEventListener('mousemove', onMove, { capture: true });
-      uses.forEach((name) => window.removeEventListener(name, presence.used, { capture: true }));
-      presence.end();
-      setPresenceView('');
-    };
-  }, [active, setPresenceView]);
-  useEffect(() => {
-    if (presenceView !== 'fix') return undefined;
-    const timer = setTimeout(() => setPresenceView(''), PRESENCE_FIX_MS);
-    return () => clearTimeout(timer);
-  }, [presenceView, setPresenceView]);
   // Recording ends the moment Autopilot stops or the setting is turned off (also from the sign).
   useEffect(() => {
     if (active && recordAudio) return;
@@ -8638,36 +8542,10 @@ const VoiceFollow = () => {
   }, [active, shelfShown, publishBoard]);
   // Keep the microphone list current: devices come and go, and their names only
   // appear once the microphone has been allowed (so read it again after a session).
-  useEffect(() => {
-    const md = navigator.mediaDevices;
-    if (!md || !md.enumerateDevices) return undefined;
-    let live = true;
-    const refresh = () =>
-      md
-        .enumerateDevices()
-        .then((devices) => {
-          if (!live) return;
-          const inputs = devices.filter((d) => d.kind === 'audioinput');
-          const alias = inputs.find((d) => d.deviceId === 'default');
-          setMics({
-            list: inputs.filter((d) => d.deviceId !== 'default' && d.deviceId !== 'communications'),
-            defaultGroup: alias ? alias.groupId : null,
-          });
-        })
-        .catch(() => {});
-    refresh();
-    if (md.addEventListener) md.addEventListener('devicechange', refresh);
-    return () => {
-      live = false;
-      if (md.removeEventListener) md.removeEventListener('devicechange', refresh);
-    };
-  }, [active]);
+  useEffect(() => watchMics(setMics), [active]);
   const chooseMic = (deviceId) => {
     setMicId(deviceId);
-    saveMicPref(deviceId);
-    // An iPhone picked by hand is picked on purpose: no microphone warning for it.
-    const picked = mics.list.find((d) => d.deviceId === deviceId);
-    if (picked && isPhoneInput(picked.label)) micReminder.choose(picked.label, 'phone');
+    pickMic(mics.list, deviceId);
   };
   const activeRef = useRef(active);
   activeRef.current = active;
@@ -8687,19 +8565,15 @@ const VoiceFollow = () => {
     if (SHADOW_BUILD && autopilotRef.current && !visibleRef.current && !hearsChosenMic()) stop();
   }, [micId, mics.list, stop]);
   // The picker shows the saved microphone, else the system default, else the first one.
-  const shownMic =
-    mics.list.find((d) => d.deviceId === micId) ||
-    mics.list.find((d) => mics.defaultGroup && d.groupId === mics.defaultGroup) ||
-    mics.list[0] ||
-    null;
+  const shownMic = shownMicOf(mics, micId);
   // Human-readable status line (avoids surfacing internal states like "idle").
   let statusText =
     status === 'idle'
-      ? 'Press Start for Khalis Autopilot'
+      ? 'Press Start for Autopilot'
       : `${STATUS_LABEL[status] || status}${detail ? ` · ${detail}` : ''}`;
-  if (hiddenRun || (SHADOW_BUILD && !active)) statusText = 'Press Start for Khalis Autopilot';
+  if (hiddenRun || (SHADOW_BUILD && !active)) statusText = 'Press Start for Autopilot';
   if (status === 'error' && modelProblem && !hiddenRun)
-    statusText = `Khalis Autopilot cannot start: ${modelProblem}`;
+    statusText = `Autopilot cannot start: ${modelProblem}`;
 
   // Live stats (shown while listening). Word is 1-based like the line; confidence
   // reads as a friendly percentage.
@@ -8780,9 +8654,6 @@ const VoiceFollow = () => {
         (recent && key === sc.prevKey);
       if (appOwned || t < sc.tapUntil) return;
       vfAnalytics.correction(r.manual(key !== prevKey ? 'shabad' : 'pangti'));
-      // Changing the screen answers "Still following along?". Only with the computer (or a controller) just
-      // used: a change of Autopilot's own taken for the sevadaar's must not count as somebody there.
-      if (presence.usedWithin(3000)) answerPresenceRef.current('change');
     } catch (_) {
       /* usage counts never get in the way */
     }
@@ -8987,7 +8858,7 @@ const VoiceFollow = () => {
   const stopButton = (
     <button
       type="button"
-      className="vf2-stop"
+      className="vf2-stop disable-kb-shortcuts"
       onClick={onMainClick}
       title={i18n.t('VOICE_FOLLOW.STOP')}
       aria-label={i18n.t('VOICE_FOLLOW.STOP')}
@@ -9085,6 +8956,9 @@ const VoiceFollow = () => {
   const shabadRows = changing
     ? [{ ...liveLead, line: leadLine, pct: leadPct, isChange: true }, ...boardOthers]
     : boardOthers;
+  // No verse yet: nothing on screen from Autopilot, no Shabad in contention, no hold.
+  // The start screen then stands in for the empty cards (StartScreen.jsx).
+  const awaitingVerse = !currentView && shabadRows.length === 0 && !ngHoldView;
 
   const heardStrip = (() => {
     // A rolling window: only the last few settled words, newest kept in view.
@@ -9097,13 +8971,15 @@ const VoiceFollow = () => {
     return words ? (
       <Gurmukhi text={words} />
     ) : (
-      <span className="vf2-heard-placeholder">{i18n.t('VOICE_FOLLOW.LISTENING')}</span>
+      <span className="vf2-heard-placeholder">
+        {micStream ? i18n.t('VOICE_FOLLOW.LISTENING') : ''}
+      </span>
     );
   })();
 
   const ratingAsk = SHADOW_BUILD && !active && askRating && (
-    <div className="vf-rate" role="group" aria-label="How did Khalis Autopilot do?">
-      <span>How did Khalis Autopilot do?</span>
+    <div className="vf-rate" role="group" aria-label="How did Autopilot do?">
+      <span>How did Autopilot do?</span>
       <button type="button" onClick={() => rate('up')} title="Good" aria-label="Good">
         👍
       </button>
@@ -9113,19 +8989,6 @@ const VoiceFollow = () => {
     </div>
   );
 
-  // Idle: one large mic to start, what Autopilot does, and the microphone it listens
-  // through. Running: the Shabad being followed with its confidence, the other possible
-  // Shabads, and at the bottom what it hears (beside a small waveform) with Stop.
-  const startTitle = i18n.t('VOICE_FOLLOW.START_TITLE');
-  // Single display has little room: the mic and "Start Autopilot" are one button there.
-  const isSingleDisplay =
-    useStoreState((state) => state.userSettings.currentWorkspace) ===
-    i18n.t('WORKSPACES.SINGLE_DISPLAY');
-  // Microphone blocked by the system: send the sevadaar to its setting, then retry.
-  const micSettingsUrl = MIC_SETTINGS_URL[os.platform()];
-  const openMicSettings = () => {
-    if (micSettingsUrl && shell) shell.openExternal(micSettingsUrl);
-  };
   const retryMic = async () => {
     if (await checkMicAccess()) return; // still blocked: stay on this screen
     onMainClick();
@@ -9144,284 +9007,225 @@ const VoiceFollow = () => {
       if (!blocked && !visibleRef.current) onMainClick();
     });
   }, [startAsked, autopilotSlot]);
-  // What the connection guide (opened from the microphone warning) needs: the same picker as the
-  // start screen, and Start.
+  // For the microphone card on the start screen and the connection guide opened under it, which has the
+  // same picker, and Start.
   const connectGuide = {
     mics: mics.list,
+    loading: !knownMics(),
     shownMic,
     chosenMic: micId,
     onPickMic: chooseMic,
     onStart: onMainClick,
   };
-  // Not listening: the start screen (or the blocked microphone) over a row with the computer check and the
-  // help links, and beside them the settings when open (from the gear, SearchPane.jsx, or the check).
+  // Start pressed, the microphone not open yet; then listening; then the verses, over the start screen.
+  let startPhase = 'idle';
+  if (active && !modelDownload && !awaitingVerse) startPhase = 'verses';
+  else if (active) startPhase = micStream ? 'listening' : 'starting';
+  // What it is doing, where the title does not already say so.
+  let startNote = '';
+  if (startPhase === 'starting' && !modelDownload && detail !== 'Starting') startNote = detail;
+  else if (startPhase === 'listening' && status === 'connecting') startNote = statusText;
+  let startProblem = null;
+  if (status === 'error' && modelProblem)
+    startProblem = { title: i18n.t('VOICE_FOLLOW.CANNOT_START'), text: modelProblem };
+  else if (status === 'error' && visibleRef.current)
+    // not a hidden run's: that one looks idle
+    startProblem = { title: i18n.t('VOICE_FOLLOW.START_PROBLEM'), text: detail };
+  // The start screen and the verses share one place. Under them: while idle the computer check and the help
+  // links, while running what is heard. Beside them, only while idle, the settings when open (from the
+  // gear, SearchPane.jsx, or the check).
   const settingsView = useStoreState((state) => state.app.autopilotSettingsView);
   const setSettingsView = useStoreActions((actions) => actions.app.setAutopilotSettingsView);
   const autopilotView = (
     <div
-      className={`vf-autopilot${active ? ' is-active' : ' is-idle is-split'}`}
+      className={`vf-autopilot is-split ${active ? 'is-active' : 'is-idle'}`}
       data-vf-cards={cardStyle}
     >
-      {!active && (
-        <>
-          <div className="vf-ap-main">
-            <AutopilotSettingsToggle />
-            <div className="vf-ap-body">
-              {micDenied ? (
-                <div className="vf-ap-start is-denied">
-                  <div className="vf-ap-mic-off" aria-hidden="true">
-                    <i className="fa fa-microphone" />
+      <div className="vf-ap-main">
+        {!active && <AutopilotSettingsToggle />}
+        <div className="vf-ap-view">
+          <StartScreen
+            phase={startPhase}
+            problem={startProblem}
+            note={startNote}
+            blocked={micDenied}
+            onMain={onMainClick}
+            onRetry={retryMic}
+            guide={connectGuide}
+          >
+            {ratingAsk}
+          </StartScreen>
+          {active && !modelDownload && (
+            <div
+              className={`vf2-body${shabadRows.length === 0 ? ' is-quiet' : ''}${awaitingVerse ? ' is-waiting' : ''}`}
+            >
+              {holdCard}
+              <>
+                <section
+                  key={beat}
+                  hidden={!!ngHoldView || awaitingVerse}
+                  className={`vf2-now${currentView ? ' is-following' : ' is-searching'}${
+                    boardCur ? ` lvl-${pctLevel(boardCur.pct)}` : ''
+                  }${beat ? ' is-beat' : ''}`}
+                  style={boardCur ? pctVars(boardCur.pct) : undefined}
+                >
+                  <div className="vf2-label" aria-live="polite">
+                    <span className={`vf2-dot ${currentView ? 'is-on' : 'is-seeking'}`} />
+                    <span className="vf2-label-text">{currentView ? currentLabel : 'Finding'}</span>
+                    {boardCur && <LivePct value={boardCur.pct} />}
                   </div>
-                  <div className="vf-ap-start-text">
-                    <div className="vf-ap-start-title">
-                      {i18n.t('VOICE_FOLLOW.MIC_DENIED_TITLE')}
-                    </div>
-                    <div className="vf-ap-start-desc">
-                      {i18n.t(MIC_DENIED_DESC[os.platform()] || 'VOICE_FOLLOW.MIC_DENIED_DESC')}
-                    </div>
+                  <div
+                    className={`vf2-line${lineExpanded ? ' is-expanded' : ''}`}
+                    key={liveLine || 'none'}
+                    role="button"
+                    tabIndex={0}
+                    title={
+                      lineExpanded ? 'Click to show on one line' : 'Click to show the full line'
+                    }
+                    onClick={() => setLineExpanded((v) => !v)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') setLineExpanded((v) => !v);
+                    }}
+                  >
+                    {liveLine ? <Gurmukhi text={liveLine} /> : i18n.t('VOICE_FOLLOW.LISTENING')}
+                    {liveLine && <LineTranslit text={liveLine} />}
                   </div>
-                  <div className="vf-ap-actions">
-                    {micSettingsUrl && (
+                  {/* The next pangti (marked by a thin grey bar) and Stop share one row, so Stop
+                  sits near the top of the panel without adding a line. */}
+                  <div className="vf2-next-row">
+                    {nextLine && (
+                      <div className="vf2-next-line" title={i18n.t('VOICE_FOLLOW.NEXT')}>
+                        <span className="vf2-next-mark" aria-hidden="true" />
+                        <NextPangti text={nextLine} />
+                      </div>
+                    )}
+                    {/* On the last pangti there is no next one: a quiet "End of Shabad" (or
+                    "End of Bani") takes its place instead of an empty gap. */}
+                    {!nextLine && atEnd && (
+                      <div className="vf2-next-line is-end">
+                        <span className="vf2-next-mark" aria-hidden="true" />
+                        {i18n.t(
+                          curBaniShabadsRef.current
+                            ? 'VOICE_FOLLOW.END_OF_BANI'
+                            : 'VOICE_FOLLOW.END_OF_SHABAD',
+                        )}
+                      </div>
+                    )}
+                    {!nextLine && !atEnd && <span className="vf2-next-line is-empty" />}
+                    {stopButton}
+                  </div>
+                  {boardCur && <LiveBar value={boardCur.pct} />}
+                </section>
+
+                <section
+                  hidden={awaitingVerse}
+                  className={`vf2-shabads${ngHoldView ? ` is-folded${holdListOpen ? ' is-open' : ''}` : ''}`}
+                  aria-live="polite"
+                >
+                  <div
+                    className="vf2-shabads-head"
+                    {...(ngHoldView
+                      ? {
+                          role: 'button',
+                          tabIndex: 0,
+                          'aria-expanded': holdListOpen,
+                          onClick: () => setHoldListOpen((v) => !v),
+                          onKeyDown: (e) => {
+                            if (e.key === 'Enter' || e.key === ' ') setHoldListOpen((v) => !v);
+                          },
+                        }
+                      : {})}
+                  >
+                    {ngHoldView && (
+                      <i className="fa-solid fa-chevron-right vf2-fold-mark" aria-hidden="true" />
+                    )}
+                    <span className="vf2-shabads-title">{i18n.t(shabadsTitleKey)}</span>
+                    {shabadRows.length > 0 && (
+                      <span className="vf2-shabads-count">{shabadRows.length}</span>
+                    )}
+                    {changing && (
+                      <span className="vf2-change-tag">
+                        <span className="vf2-dot is-seeking" />
+                        {changeLabel}
+                      </span>
+                    )}
+                  </div>
+                  {shabadRows.length === 0 && (
+                    <div className="vf2-empty">
+                      {i18n.t(
+                        currentView ? 'VOICE_FOLLOW.NONE_NOW' : 'VOICE_FOLLOW.LISTENING_HINT',
+                      )}
+                    </div>
+                  )}
+                  {shabadRows.map((c, i) => (
+                    <div
+                      className={`vf2-shabad-row${c.fading ? ' is-fading' : ''}${
+                        c.isChange ? ' is-change' : ''
+                      }`}
+                      key={c.shabadId}
+                    >
+                      <span className="vf2-cand-line">
+                        <MarkedLine line={c.line} keys={heardKeys} />
+                        <LineTranslit text={c.line} />
+                      </span>
+                      {!c.isChange && <LiveBar value={c.pct} />}
+                      <LivePct value={c.pct} />
                       <button
                         type="button"
-                        className="vf2-switch is-primary"
-                        onClick={openMicSettings}
-                      >
-                        {i18n.t('VOICE_FOLLOW.OPEN_SETTINGS')}
-                      </button>
-                    )}
-                    <button type="button" className="vf2-switch" onClick={retryMic}>
-                      {i18n.t('VOICE_FOLLOW.TRY_AGAIN')}
-                    </button>
-                  </div>
-                  {ratingAsk}
-                </div>
-              ) : (
-                <div className="vf-ap-start">
-                  <button
-                    type="button"
-                    className={isSingleDisplay ? 'vf-ap-mic is-pill' : 'vf-ap-mic'}
-                    onClick={onMainClick}
-                    title={startTitle}
-                    aria-label={startTitle}
-                  >
-                    <i className="fa fa-microphone" aria-hidden="true" />
-                    {isSingleDisplay && <span>{startTitle}</span>}
-                  </button>
-                  <div className="vf-ap-start-text">
-                    {!isSingleDisplay && (
-                      <button type="button" className="vf2-switch vf-ap-go" onClick={onMainClick}>
-                        {startTitle}
-                      </button>
-                    )}
-                    <div className="vf-ap-start-desc">{i18n.t('VOICE_FOLLOW.START_DESC')}</div>
-                  </div>
-                  <MicAdvice label={shownMic ? shownMic.label : ''} guide={connectGuide}>
-                    <span className="vf-ap-source-pick">
-                      <select
-                        value={shownMic ? shownMic.deviceId : ''}
-                        title={i18n.t('VOICE_FOLLOW.CHOOSE_MIC')}
-                        aria-label={i18n.t('VOICE_FOLLOW.CHOOSE_MIC')}
-                        onChange={(e) => chooseMic(e.target.value)}
-                      >
-                        {!shownMic && (
-                          <option value="">{i18n.t('VOICE_FOLLOW.DEFAULT_MIC')}</option>
+                        className={`vf2-switch${i === 0 ? ' is-primary' : ''}`}
+                        onClick={() =>
+                          pickCandidate(c.isChange ? c : { ...c, pos: changing ? i - 1 : i })
+                        }
+                        title={i18n.t(
+                          currentView ? 'VOICE_FOLLOW.SWITCH_TIP' : 'VOICE_FOLLOW.OPEN_TIP',
                         )}
-                        {mics.list.map((d) => (
-                          <option key={d.deviceId} value={d.deviceId}>
-                            {d.label || i18n.t('VOICE_FOLLOW.DEFAULT_MIC')}
-                          </option>
-                        ))}
-                      </select>
-                    </span>
-                  </MicAdvice>
-                  <ModelDownload />
-                  {status === 'error' && <div className="vf-status">{statusText}</div>}
-                  {ratingAsk}
-                </div>
+                      >
+                        {i18n.t(currentView ? 'VOICE_FOLLOW.SWITCH' : 'VOICE_FOLLOW.OPEN')}
+                      </button>
+                    </div>
+                  ))}
+                </section>
+              </>
+              {!awaitingVerse && (hiddenRun || (status !== 'listening' && !detecting)) && (
+                <div className="vf-status">{statusText}</div>
               )}
             </div>
-            <div className="vf-ap-foot">
-              <HwTick onOpen={() => setSettingsView('advanced')} />
-              <HelpLinks />
+          )}
+        </div>
+
+        {!active && (
+          <div className="vf-ap-foot">
+            <HwTick onOpen={() => setSettingsView('advanced')} />
+            <HelpLinks />
+          </div>
+        )}
+        {active && (
+          <div className="vf-ap-bar">
+            <div className="vf-ap-heard" title={i18n.t('VOICE_FOLLOW.HEARING_TIP')}>
+              <VoiceWave
+                stream={micStream}
+                isRecording={active}
+                autoStopSeconds={null}
+                showDuration={false}
+                placeholder={null}
+                fill
+                width={120}
+                height={20}
+                barWidth={3}
+                barGap={4}
+                barColor="currentColor"
+                className="vf-ap-wave"
+              />
+              <span className="vf2-heard-text" ref={heardBoxRef}>
+                {heardStrip}
+              </span>
             </div>
+            {startPhase !== 'starting' && volumeLabel}
           </div>
-          {settingsView && <AutopilotSettingsPanel view={settingsView} onView={setSettingsView} />}
-        </>
-      )}
-
-      {active && modelDownload && (
-        <div className="vf2-body">
-          <ModelDownload starting />
-          <div className="vf-model-stop">{stopButton}</div>
-        </div>
-      )}
-
-      {active && !modelDownload && (
-        <div className={`vf2-body${shabadRows.length === 0 ? ' is-quiet' : ''}`}>
-          {presenceView && !ngHoldView && (
-            <PresenceCheck
-              state={presenceView}
-              onYes={() => answerPresence('yes')}
-              onFix={() => answerPresence('fix')}
-              onSearch={() => {
-                setPresenceView('');
-                setAutopilotEnabled(false);
-              }}
-              onClose={() => setPresenceView('')}
-            />
-          )}
-          {holdCard}
-          <>
-            <section
-              key={beat}
-              hidden={!!ngHoldView}
-              className={`vf2-now${currentView ? ' is-following' : ' is-searching'}${
-                boardCur ? ` lvl-${pctLevel(boardCur.pct)}` : ''
-              }${beat ? ' is-beat' : ''}`}
-              style={boardCur ? pctVars(boardCur.pct) : undefined}
-            >
-              <div className="vf2-label" aria-live="polite">
-                <span className={`vf2-dot ${currentView ? 'is-on' : 'is-seeking'}`} />
-                <span className="vf2-label-text">{currentView ? currentLabel : 'Finding'}</span>
-                {boardCur && <LivePct value={boardCur.pct} />}
-              </div>
-              <div
-                className={`vf2-line${lineExpanded ? ' is-expanded' : ''}`}
-                key={liveLine || 'none'}
-                role="button"
-                tabIndex={0}
-                title={lineExpanded ? 'Click to show on one line' : 'Click to show the full line'}
-                onClick={() => setLineExpanded((v) => !v)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') setLineExpanded((v) => !v);
-                }}
-              >
-                {liveLine ? <Gurmukhi text={liveLine} /> : i18n.t('VOICE_FOLLOW.LISTENING')}
-                {liveLine && <LineTranslit text={liveLine} />}
-              </div>
-              {/* The next pangti (marked by a thin grey bar) and Stop share one row, so Stop
-                  sits near the top of the panel without adding a line. */}
-              <div className="vf2-next-row">
-                {nextLine && (
-                  <div className="vf2-next-line" title={i18n.t('VOICE_FOLLOW.NEXT')}>
-                    <span className="vf2-next-mark" aria-hidden="true" />
-                    <NextPangti text={nextLine} />
-                  </div>
-                )}
-                {/* On the last pangti there is no next one: a quiet "End of Shabad" (or
-                    "End of Bani") takes its place instead of an empty gap. */}
-                {!nextLine && atEnd && (
-                  <div className="vf2-next-line is-end">
-                    <span className="vf2-next-mark" aria-hidden="true" />
-                    {i18n.t(
-                      curBaniShabadsRef.current
-                        ? 'VOICE_FOLLOW.END_OF_BANI'
-                        : 'VOICE_FOLLOW.END_OF_SHABAD',
-                    )}
-                  </div>
-                )}
-                {!nextLine && !atEnd && <span className="vf2-next-line is-empty" />}
-                {stopButton}
-              </div>
-              {boardCur && <LiveBar value={boardCur.pct} />}
-            </section>
-
-            <section
-              className={`vf2-shabads${ngHoldView ? ` is-folded${holdListOpen ? ' is-open' : ''}` : ''}`}
-              aria-live="polite"
-            >
-              <div
-                className="vf2-shabads-head"
-                {...(ngHoldView
-                  ? {
-                      role: 'button',
-                      tabIndex: 0,
-                      'aria-expanded': holdListOpen,
-                      onClick: () => setHoldListOpen((v) => !v),
-                      onKeyDown: (e) => {
-                        if (e.key === 'Enter' || e.key === ' ') setHoldListOpen((v) => !v);
-                      },
-                    }
-                  : {})}
-              >
-                {ngHoldView && (
-                  <i className="fa-solid fa-chevron-right vf2-fold-mark" aria-hidden="true" />
-                )}
-                <span className="vf2-shabads-title">{i18n.t(shabadsTitleKey)}</span>
-                {shabadRows.length > 0 && (
-                  <span className="vf2-shabads-count">{shabadRows.length}</span>
-                )}
-                {changing && (
-                  <span className="vf2-change-tag">
-                    <span className="vf2-dot is-seeking" />
-                    {changeLabel}
-                  </span>
-                )}
-              </div>
-              {shabadRows.length === 0 && (
-                <div className="vf2-empty">
-                  {i18n.t(currentView ? 'VOICE_FOLLOW.NONE_NOW' : 'VOICE_FOLLOW.LISTENING_HINT')}
-                </div>
-              )}
-              {shabadRows.map((c, i) => (
-                <div
-                  className={`vf2-shabad-row${c.fading ? ' is-fading' : ''}${
-                    c.isChange ? ' is-change' : ''
-                  }`}
-                  key={c.shabadId}
-                >
-                  <span className="vf2-cand-line">
-                    <MarkedLine line={c.line} keys={heardKeys} />
-                    <LineTranslit text={c.line} />
-                  </span>
-                  {!c.isChange && <LiveBar value={c.pct} />}
-                  <LivePct value={c.pct} />
-                  <button
-                    type="button"
-                    className={`vf2-switch${i === 0 ? ' is-primary' : ''}`}
-                    onClick={() =>
-                      pickCandidate(c.isChange ? c : { ...c, pos: changing ? i - 1 : i })
-                    }
-                    title={i18n.t(
-                      currentView ? 'VOICE_FOLLOW.SWITCH_TIP' : 'VOICE_FOLLOW.OPEN_TIP',
-                    )}
-                  >
-                    {i18n.t(currentView ? 'VOICE_FOLLOW.SWITCH' : 'VOICE_FOLLOW.OPEN')}
-                  </button>
-                </div>
-              ))}
-            </section>
-          </>
-          {(hiddenRun || (status !== 'listening' && !detecting)) && (
-            <div className="vf-status">{statusText}</div>
-          )}
-        </div>
-      )}
-
-      {active && !modelDownload && (
-        <div className="vf-ap-bar">
-          <div className="vf-ap-heard" title={i18n.t('VOICE_FOLLOW.HEARING_TIP')}>
-            <VoiceWave
-              stream={micStream}
-              isRecording={active}
-              autoStopSeconds={null}
-              showDuration={false}
-              placeholder={null}
-              fill
-              width={120}
-              height={20}
-              barWidth={3}
-              barGap={4}
-              barColor="currentColor"
-              className="vf-ap-wave"
-            />
-            <span className="vf2-heard-text" ref={heardBoxRef}>
-              {heardStrip}
-            </span>
-          </div>
-          {volumeLabel}
-        </div>
+        )}
+      </div>
+      {!active && settingsView && (
+        <AutopilotSettingsPanel view={settingsView} onView={setSettingsView} />
       )}
     </div>
   );

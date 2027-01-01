@@ -1,7 +1,7 @@
 // When to warn a sevadaar that Khalis Autopilot is listening through the computer's own
 // microphone (or a webcam, phone or Bluetooth headset) and not the mixer or a direct microphone.
 //
-// The warning is a red notice in the start card. It cannot be closed: it shows whenever such an
+// The warning is a notice under the microphone card. It cannot be closed: it shows whenever such an
 // input is picked. Only an answer that makes it untrue for that input stops it:
 //   mixer : the sevadaar says the mixer is wired into this input
 //   phone : an iPhone picked by hand in the microphone list

@@ -13,6 +13,7 @@ const { flushSync } = require('react-dom');
 const MAIN = path.resolve(__dirname, '../../www/main');
 const COMPONENT = path.join(MAIN, 'addons/voice-follow/components/VoiceFollow.jsx');
 const strings = require('../../www/locales/en.json');
+const NO_PREFETCH = { status: 'idle' };
 
 // What promises and React ask a value for, to tell a thenable or a class component.
 const NOT_ON_STUBS = [
@@ -87,7 +88,13 @@ function load(file) {
     if (!id.startsWith('.')) return real(id);
     // The speech model is already here: no download to show.
     if (id === '../engine' && /ModelDownload\.jsx$/.test(file))
-      return { downloading: () => null, downloadMb: () => 0, onDownload: () => () => {} };
+      return {
+        downloading: () => null,
+        downloadMb: () => 0,
+        onDownload: () => () => {},
+        prefetchState: () => NO_PREFETCH,
+        onPrefetch: () => () => {},
+      };
     if (/\/(ViewerPane|ShabadPane|misc\/components)$/.test(id)) return otherPane;
     if (/\/common\/hooks$/.test(id)) return { useSlides: () => ({}) };
     if (/\/i18n$/.test(id)) return { i18n: { t: translate } };

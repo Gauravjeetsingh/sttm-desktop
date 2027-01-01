@@ -44,10 +44,15 @@ const subscribe = (l) => {
   return () => listeners.delete(l);
 };
 
-const check = async () => {
+// on: the engine the check runs on. isWanted(result): false to keep nothing of it.
+const check = async (on = engine, isWanted = () => true) => {
   if (now.running) return;
   setNow({ running: true });
-  const r = await hwcheck.run(engine);
+  const r = await hwcheck.run(on);
+  if (!isWanted(r)) {
+    setNow({ running: false });
+    return;
+  }
   save(r);
   setNow({ last: r, running: false });
   const line = hwcheck.summary(r, VF_FEATURE_VERSION);
@@ -59,19 +64,55 @@ const check = async () => {
   }
 };
 
+const resultOf = (last) => (last && (last.error || hwcheck.sameModel(last)) ? last : null);
+
+// The same check by itself, in the background of the setup (SetupDownload.jsx), where this computer has no
+// result yet. Once isLeft() it stops before the next pass of the model (each takes a fraction of a second),
+// so a Start right after is not held up, and keeps nothing. A failure is not kept either, and it is not
+// tried again until the app is next opened. Unlike a check asked for in the settings it does not weigh the
+// other speech model (engine.recheckModel), which Start would have to wait for; loading the model, shared
+// with Start, only makes that one quicker.
+let quietFailed = false;
+export const checkQuietly = async (isLeft) => {
+  const known = resultOf(now.last);
+  if (now.running || quietFailed || (known && !known.error)) return;
+  let ended = false;
+  const until =
+    (work) =>
+    (...args) => {
+      ended = ended || isLeft();
+      if (ended) throw new Error('the check was ended');
+      return work(...args);
+    };
+  const on = {
+    pace: engine.pace,
+    ready: async () => {
+      const infer = await engine.ready();
+      const timed = Object.create(infer);
+      timed.emissions = until((...args) => infer.emissions(...args));
+      if (infer.timePiece) timed.timePiece = until((...args) => infer.timePiece(...args));
+      return timed;
+    },
+  };
+  await check(on, (r) => {
+    quietFailed = !!r.error && !ended;
+    return !r.error;
+  });
+};
+
 const t = (key, vars) => i18n.t(`VOICE_FOLLOW.${key}`, vars);
 const ICON = { great: 'fa-check-circle', ok: 'fa-check-circle', below: 'fa-exclamation-triangle' };
 const verdictOf = (result) => (result.error ? 'below' : result.verdict);
-const speedOf = (result) => {
+export const speedOf = (result) => {
   if (result.error) return t('HW_FAILED');
   const { key, vars } = hwcheck.speed(result);
   return t(key, vars);
 };
 
-const useHwCheck = () => {
+export const useHwCheck = () => {
   const { last, running } = useSyncExternalStore(subscribe, () => now);
   // A result counts only for the speech model it was measured on.
-  return { running, result: last && (last.error || hwcheck.sameModel(last)) ? last : null };
+  return { running, result: resultOf(last) };
 };
 
 // The tick at the foot of the start screen: how fast this computer is on hover, the whole check on click.

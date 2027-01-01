@@ -5,7 +5,9 @@
 // -> Might change to (the judge's live candidates with honest scores). Motion is
 // kept to fades and short slides so nothing jumps.
 // ---------------------------------------------------------------------------
-$vf2-orange: #f39c1d;
+$vf2-orange: $cadmium-orange;
+// Autopilot's one accent, the same in light and dark themes: the app's cadmium orange.
+$vf2-accent: $cadmium-orange;
 $vf2-chip-on: #ef7d0b; // bright orange for the selected chips
 $vf2-ink: #222;
 $vf2-muted: #6b6b6b;
@@ -25,7 +27,7 @@ $vf2-yellow-bar: #f2c200;
     display: block;
     height: 100%;
     border-radius: 6px;
-    background: $vf2-orange;
+    background: $vf2-accent;
     transition: width 0.2s ease;
   }
 }
@@ -69,17 +71,17 @@ $vf2-yellow-bar: #f2c200;
     box-shadow: 0 0 0 3px rgba(67, 172, 106, 0.18);
   }
   &.is-seeking {
-    background: $vf2-orange;
+    background: $vf2-accent;
     animation: vf2-breathe 1.4s ease-in-out infinite;
   }
 }
 @keyframes vf2-breathe {
   0%,
   100% {
-    box-shadow: 0 0 0 0 rgba(243, 156, 29, 0.35);
+    box-shadow: 0 0 0 0 rgba($vf2-accent, 0.35);
   }
   50% {
-    box-shadow: 0 0 0 5px rgba(243, 156, 29, 0);
+    box-shadow: 0 0 0 5px rgba($vf2-accent, 0);
   }
 }
 
@@ -173,7 +175,7 @@ $vf2-yellow-bar: #f2c200;
     word-break: break-word;
   }
   &:focus-visible {
-    outline: 2px solid rgba(243, 156, 29, 0.5);
+    outline: 2px solid $vf2-accent;
     outline-offset: 3px;
     border-radius: 6px;
   }
@@ -216,7 +218,7 @@ $vf2-yellow-bar: #f2c200;
   color: $vf2-muted;
   font-variant-numeric: tabular-nums;
   .is-checking & {
-    color: $vf2-orange;
+    color: $vf2-accent;
   }
 }
 .vf2-cand-track {
@@ -229,7 +231,7 @@ $vf2-yellow-bar: #f2c200;
     display: block;
     height: 100%;
     border-radius: 2px;
-    background: $vf2-orange;
+    background: $vf2-accent;
     transition: width 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
   }
 }
@@ -599,7 +601,7 @@ $vf2-yellow-bar: #f2c200;
   margin: 0 auto 10px;
   border-radius: 50%;
   background: #fdf0e7;
-  color: #e8702a;
+  color: $vf2-accent;
   font-size: 22px;
 }
 .shadow-consent-card h2 {
@@ -760,7 +762,7 @@ $vf2-yellow-bar: #f2c200;
     cursor: pointer;
   }
   .shadow-rec-off {
-    border-color: #e8702a;
+    border-color: $vf2-accent;
     background: #e8702a;
     color: #fff;
   }
@@ -821,9 +823,10 @@ $vf2-yellow-bar: #f2c200;
   --vf-faint: #{$vf2-faint};
   --vf-line: #{$vf2-line};
   --vf-control: #cfcfcf; // outlines and tracks of the switches, chips and slider
-  --vf-accent: #{darken($vf2-orange, 12%)};
+  --vf-app-accent: #{$vf2-accent};
   --vf-good: #3c7a4a;
   --vf-care: #b5651d;
+  --vf-alert: #a12b22;
 }
 
 .vf-autopilot {
@@ -856,7 +859,7 @@ $vf2-yellow-bar: #f2c200;
     padding: 0;
     overflow: hidden;
 
-    > .vf2-body {
+    .vf2-body {
       flex: 1 1 auto;
       min-height: 0;
       overflow-y: auto;
@@ -892,7 +895,7 @@ $vf2-yellow-bar: #f2c200;
   }
 }
 
-// Idle: one large mic to start, what Autopilot does, and the options in use.
+// A centered message with its buttons, such as access being awaited (AutopilotGate.jsx).
 .vf-ap-start {
   display: flex;
   flex-direction: column;
@@ -904,55 +907,6 @@ $vf2-yellow-bar: #f2c200;
 
   .vf-dl {
     width: 100%;
-  }
-}
-.vf-ap-mic {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 76px;
-  height: 76px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  color: #fff;
-  font-size: 30px;
-  background: $vf2-orange;
-  box-shadow: 0 6px 22px rgba(243, 156, 29, 0.35);
-  cursor: pointer;
-  transition:
-    transform 0.12s ease,
-    box-shadow 0.12s ease;
-
-  &:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 8px 26px rgba(243, 156, 29, 0.45);
-  }
-  &:active {
-    transform: none;
-    box-shadow: none;
-  }
-  &:focus-visible {
-    outline: 2px solid rgba(243, 156, 29, 0.5);
-    outline-offset: 4px;
-  }
-  // Single display: the mic and "Start Autopilot" in one button.
-  &.is-pill {
-    gap: 14px;
-    width: auto;
-    height: 52px;
-    padding: 0 26px;
-    border-radius: 26px;
-    color: $vf2-ink;
-    font-size: 17px;
-    font-weight: 700;
-    line-height: 1.3;
-    white-space: nowrap;
-
-    i,
-    svg {
-      font-size: 21px;
-    }
   }
 }
 .vf-ap-start-text {
@@ -972,7 +926,7 @@ $vf2-yellow-bar: #f2c200;
   line-height: 1.4;
   color: var(--vf-muted);
 }
-// "Start Autopilot" under the mic: starts it too.
+// The last button of the connection guide, which starts it.
 .vf2-switch.vf-ap-go {
   align-self: center;
   margin-bottom: 4px;
@@ -982,30 +936,6 @@ $vf2-yellow-bar: #f2c200;
   font-size: 15px;
   font-weight: 700;
   line-height: 1.3;
-}
-// Microphone blocked by the system: a crossed-out mic in a dashed ring, and two actions.
-.vf-ap-mic-off {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 76px;
-  height: 76px;
-  border: 2px dashed rgba(127, 127, 127, 0.35);
-  border-radius: 50%;
-  background: rgba(127, 127, 127, 0.08);
-  color: var(--vf-faint);
-  font-size: 30px;
-
-  &::after {
-    content: '';
-    position: absolute;
-    width: 3px;
-    height: 40px;
-    border-radius: 2px;
-    background: $vf2-red;
-    transform: rotate(-45deg);
-  }
 }
 .vf-ap-actions {
   display: flex;
@@ -1028,9 +958,8 @@ $vf2-yellow-bar: #f2c200;
   .vf2-switch.is-primary {
     margin-top: 4px;
     padding: 9px 16px;
-    color: #fff;
-    background: $vf2-orange;
-    box-shadow: 0 4px 14px rgba(243, 156, 29, 0.3);
+    color: var(--vf-on-ink);
+    background: var(--vf-ink);
   }
 }
 .vf-ap-form-buttons {
@@ -1055,225 +984,12 @@ $vf2-yellow-bar: #f2c200;
   background: var(--vf-solid);
   box-shadow: 0 10px 34px rgba(0, 0, 0, 0.16);
 }
-// One-time welcome (AutopilotWelcome.jsx). It fills the Autopilot pane on a solid ground of the
-// theme's own colour (several themes put a picture behind the pane), with a soft orange glow at
-// the top. Fades in, and out on "I understand". Sizes follow the pane, not the window.
-.vf-autopilot.vf-welcome-screen {
-  padding: 0;
-  overflow: hidden;
-  container-type: size;
-}
-.vf-welcome {
-  display: flex;
-  flex: 1 1 auto;
-  align-items: center;
-  justify-content: center;
-  min-height: 0;
-  padding: 20px 28px;
-  background:
-    radial-gradient(120% 70% at 50% 0%, rgba(243, 156, 29, 0.2), rgba(243, 156, 29, 0) 70%),
-    var(--vf-solid);
-  animation: vf-welcome-in 420ms ease-out both;
-
-  &.is-leaving {
-    opacity: 0;
-    transition: opacity 280ms ease-in;
-  }
-}
-@keyframes vf-welcome-in {
+@keyframes vf-fade-in {
   from {
     opacity: 0;
   }
   to {
     opacity: 1;
-  }
-}
-.vf-welcome-body {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  max-width: 820px;
-  text-align: center;
-  animation: vf-welcome-rise 520ms ease-out both;
-}
-@keyframes vf-welcome-rise {
-  from {
-    transform: translateY(10px);
-  }
-  to {
-    transform: none;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .vf-welcome,
-  .vf-welcome-body {
-    animation: none;
-  }
-}
-.vf-welcome-mark {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-  width: 68px;
-  height: 68px;
-  margin-bottom: 4px;
-  border-radius: 50%;
-  color: #fff;
-  background: linear-gradient(140deg, lighten($vf2-orange, 8%), darken($vf2-orange, 10%));
-  box-shadow: 0 8px 26px rgba(243, 156, 29, 0.4);
-}
-.vf-welcome-title {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  color: var(--vf-ink);
-  font-size: 26px;
-  font-weight: 700;
-  line-height: 1.2;
-}
-.vf-welcome-beta {
-  padding: 2px 9px;
-  border-radius: 10px;
-  color: darken($vf2-orange, 14%);
-  background: rgba(243, 156, 29, 0.18);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-.vf-welcome-lead {
-  max-width: 520px;
-  color: var(--vf-muted);
-  font-size: 15px;
-}
-.vf-welcome-points {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
-  width: 100%;
-  margin: 14px 0 12px;
-  padding: 0;
-  list-style: none;
-
-  li {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 10px;
-    margin: 0;
-    padding: 18px 16px;
-    border: 1px solid var(--vf-line);
-    border-radius: 14px;
-    background: var(--vf-card);
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
-  }
-
-  // The one that asks for care stands out.
-  li.is-care {
-    border-color: rgba(243, 156, 29, 0.6);
-    background:
-      linear-gradient(rgba(243, 156, 29, 0.1), rgba(243, 156, 29, 0.1)),
-      var(--vf-card);
-  }
-}
-.vf-welcome-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  font-size: 17px;
-
-  .is-good & {
-    color: #2e9e5b;
-    background: rgba(46, 158, 91, 0.14);
-  }
-
-  .is-care & {
-    color: darken($vf2-orange, 6%);
-    background: rgba(243, 156, 29, 0.2);
-  }
-}
-.vf-welcome-point {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  min-width: 0;
-
-  b {
-    color: var(--vf-ink);
-    font-size: 14px;
-  }
-
-  span {
-    color: var(--vf-muted);
-    font-size: 13px;
-    line-height: 1.4;
-  }
-}
-.vf-welcome-button {
-  padding: 11px 34px;
-  border: 0;
-  border-radius: 24px;
-  color: #fff;
-  background: $vf2-orange;
-  box-shadow: 0 6px 20px rgba(243, 156, 29, 0.38);
-  font-size: 15px;
-  font-weight: 700;
-  cursor: pointer;
-  transition:
-    transform 120ms ease,
-    box-shadow 120ms ease;
-
-  &:hover,
-  &:focus-visible {
-    box-shadow: 0 8px 26px rgba(243, 156, 29, 0.5);
-    transform: translateY(-1px);
-  }
-}
-// A narrow pane: the three points become rows, icon at the left.
-@container (max-width: 620px) {
-  .vf-welcome {
-    padding: 14px 16px;
-  }
-  .vf-welcome-title {
-    font-size: 21px;
-  }
-  .vf-welcome-lead {
-    font-size: 13px;
-  }
-  .vf-welcome-points {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 8px;
-    margin: 8px 0;
-
-    li {
-      flex-direction: row;
-      align-items: center;
-      gap: 12px;
-      padding: 10px 12px;
-      text-align: left;
-    }
-  }
-}
-// A short pane: no mark, tighter, so nothing scrolls.
-@container (max-height: 470px) {
-  .vf-welcome-mark {
-    display: none;
-  }
-  .vf-welcome-points {
-    margin: 6px 0;
-
-    li {
-      padding: 10px 12px;
-    }
   }
 }
 // What turning on recording means (RecordingConsent.jsx): over everything, Settings included.
@@ -1285,7 +1001,7 @@ $vf2-yellow-bar: #f2c200;
   justify-content: center;
   padding: 20px;
   background: rgba(0, 0, 0, 0.5);
-  animation: vf-welcome-in 200ms ease-out both;
+  animation: vf-fade-in 200ms ease-out both;
 }
 .vf-consent-card {
   width: 100%;
@@ -1294,7 +1010,7 @@ $vf2-yellow-bar: #f2c200;
   overflow-y: auto;
   padding: 24px 26px 20px;
   border: 1px solid var(--vf-line);
-  border-top: 4px solid $vf2-orange;
+  border-top: 4px solid $vf2-accent;
   border-radius: 14px;
   background: var(--vf-solid);
   box-shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
@@ -1338,8 +1054,8 @@ $vf2-yellow-bar: #f2c200;
     width: 28px;
     height: 28px;
     border-radius: 50%;
-    color: darken($vf2-orange, 6%);
-    background: rgba(243, 156, 29, 0.16);
+    color: $vf2-accent;
+    background: rgba($vf2-accent, 0.16);
     font-size: 13px;
     line-height: 28px;
     text-align: center;
@@ -1365,11 +1081,10 @@ $vf2-yellow-bar: #f2c200;
 }
 .vf-consent-yes {
   border: 0;
-  color: #fff;
-  background: $vf2-orange;
-  box-shadow: 0 4px 14px rgba(243, 156, 29, 0.3);
+  color: var(--vf-on-ink);
+  background: var(--vf-ink);
 }
-// The Autopilot mark in a soft orange round, above the title.
+// The Autopilot mark in a soft round of the accent, above the title.
 .vf-ap-badge {
   display: flex;
   align-items: center;
@@ -1379,8 +1094,8 @@ $vf2-yellow-bar: #f2c200;
   height: 48px;
   margin-bottom: -6px;
   border-radius: 50%;
-  color: $vf2-orange;
-  background: rgba(243, 156, 29, 0.14);
+  color: $vf2-accent;
+  background: rgba($vf2-accent, 0.14);
   font-size: 24px;
 }
 .vf-ap-field-box {
@@ -1394,7 +1109,7 @@ $vf2-yellow-bar: #f2c200;
     width: 14px;
     font-size: 14px;
     text-align: center;
-    color: $vf2-orange;
+    color: var(--vf-muted);
     transform: translateY(-50%);
     pointer-events: none;
   }
@@ -1430,9 +1145,8 @@ $vf2-yellow-bar: #f2c200;
       color: var(--vf-faint);
     }
     &:focus {
-      border-color: $vf2-orange;
+      border-color: var(--vf-ink);
       background: transparent;
-      box-shadow: 0 0 0 3px rgba(243, 156, 29, 0.18);
     }
   }
   &.is-wrong input {
@@ -1461,7 +1175,7 @@ $vf2-yellow-bar: #f2c200;
   text-align: center;
   color: var(--vf-faint);
 }
-// The microphone picker, across the microphone card: a native select without its own frame.
+// A native select without its own frame (autopilotOptions.jsx).
 .vf-ap-source-pick {
   position: relative;
   display: block;
@@ -1532,7 +1246,7 @@ $vf2-yellow-bar: #f2c200;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-  color: var(--vf-accent);
+  color: var(--vf-app-accent);
 }
 .vf2-shabads-count {
   color: var(--vf-faint);
@@ -1578,14 +1292,14 @@ $vf2-yellow-bar: #f2c200;
     border-radius: 3px;
   }
   .vf2-live-fill {
-    background: $vf2-orange !important;
+    background: $vf2-accent !important;
   }
   .vf2-live-pct {
     min-width: 3.4em;
     margin-left: 0;
     font-size: 15px;
     text-align: right;
-    color: var(--vf-accent) !important;
+    color: var(--vf-app-accent) !important;
   }
 }
 .vf2-switch {
@@ -1611,7 +1325,7 @@ $vf2-yellow-bar: #f2c200;
     }
   }
   &:focus-visible {
-    outline: 2px solid rgba(243, 156, 29, 0.5);
+    outline: 2px solid $vf2-accent;
     outline-offset: 2px;
   }
 }
@@ -1620,80 +1334,7 @@ $vf2-yellow-bar: #f2c200;
 }
 
 // The app's orange, darker, so white text on it can be read.
-$vf-presence-fill: #c05f00;
-// "Still following along?" (PresenceCheck.jsx), over the pangti it asks about. Unanswered, it fills with
-// orange; in single display, where the sangat sees this pane, only its border changes.
-.vf-presence {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 14px;
-  padding: 10px 14px;
-  border: 1px solid $vf2-orange;
-  border-radius: 14px;
-  background: var(--vf-card);
-  color: var(--vf-ink);
-
-  &.is-unanswered {
-    border-width: 2px;
-  }
-}
-.navigator-row .vf-presence.is-unanswered {
-  border-color: $vf-presence-fill;
-  background: $vf-presence-fill;
-  color: #fff;
-
-  .vf2-switch {
-    background: rgba(255, 255, 255, 0.2);
-    color: #fff;
-  }
-  .vf2-switch.is-primary {
-    background: #fff;
-    color: #8a4300;
-  }
-  // Still no answer: a small shake once a minute.
-  &.is-urgent {
-    animation: vf-presence-shake 60s linear infinite;
-
-    @media (prefers-reduced-motion: reduce) {
-      animation: none;
-    }
-  }
-}
-@keyframes vf-presence-shake {
-  0%,
-  0.25%,
-  0.5%,
-  0.75%,
-  1%,
-  100% {
-    transform: none;
-  }
-  0.125%,
-  0.625% {
-    transform: translateX(-4px);
-  }
-  0.375%,
-  0.875% {
-    transform: translateX(4px);
-  }
-}
-.vf-presence-text {
-  flex: 1 1 190px;
-  min-width: 0;
-  font-size: 13px;
-  line-height: 1.35;
-  b {
-    display: block;
-    font-size: 14px;
-  }
-}
-.vf-presence-actions {
-  display: flex;
-  gap: 8px;
-}
-
+$vf-orange-deep: #c05f00;
 // Bottom bar while running (40px, like the tab bar above): a small live waveform, then
 // what it hears (the oldest words faded, the newest at full strength), and Stop.
 .vf-ap-bar {
@@ -1864,7 +1505,7 @@ $vf-presence-fill: #c05f00;
     flex: none;
   }
   &.search-pane-tab-active {
-    border-bottom-color: $vf2-orange;
+    border-bottom-color: $vf2-accent;
   }
 }
 .search-pane-tab-live {
@@ -1873,11 +1514,6 @@ $vf-presence-fill: #c05f00;
   border-radius: 50%;
   background: $vf2-green;
   animation: vf2-live 1.6s ease-out infinite;
-}
-// Autopilot asks whether somebody is watching: seen from the Search tab and in a minimized pane too.
-.search-pane-tab-live.is-asking {
-  background: $vf2-orange;
-  animation: none;
 }
 @keyframes vf2-live {
   0% {
@@ -1889,14 +1525,14 @@ $vf-presence-fill: #c05f00;
   }
 }
 
-// Khalis Autopilot tab while Search is open: a soft Kesari light passes across the label (always), and
+// Khalis Autopilot tab while Search is open: a soft light of the accent passes across the label (always), and
 // until the tab is first opened a small NEW chip pings gently (vfTabSeen in SearchPane.jsx).
 .search-pane-tab.vf-tab-shimmer {
   .audio-capture-icon {
-    color: #e8702a;
+    color: $vf2-accent;
   }
   .vf-tab-label {
-    background: linear-gradient(100deg, currentColor 40%, #e8702a 50%, currentColor 60%);
+    background: linear-gradient(100deg, currentColor 40%, $vf2-accent 50%, currentColor 60%);
     background-size: 250% 100%;
     -webkit-background-clip: text;
     background-clip: text;
@@ -1904,12 +1540,8 @@ $vf-presence-fill: #c05f00;
     animation: vf-tab-shine 3.2s ease-in-out infinite;
   }
 }
-// Always on the tab while Khalis Autopilot is in beta. Dark text on orange reads on every theme.
+// Always on the tab while Khalis Autopilot is in beta, in the tab's own text color.
 .vf-tab-beta {
-  padding: 1px 7px;
-  border-radius: 9px;
-  background: $vf2-orange;
-  color: #222;
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.06em;
@@ -1920,8 +1552,8 @@ $vf-presence-fill: #c05f00;
   position: relative;
   padding: 1px 7px;
   border-radius: 9px;
-  background: linear-gradient(90deg, #e8702a, #d65a12);
-  color: #fff;
+  background: $vf2-accent;
+  color: #222;
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.06em;
@@ -1946,11 +1578,11 @@ $vf-presence-fill: #c05f00;
 }
 @keyframes vf-tab-ping {
   0% {
-    box-shadow: 0 0 0 0 rgba(232, 112, 42, 0.55);
+    box-shadow: 0 0 0 0 rgba($vf2-accent, 0.55);
   }
   70%,
   100% {
-    box-shadow: 0 0 0 7px rgba(232, 112, 42, 0);
+    box-shadow: 0 0 0 7px rgba($vf2-accent, 0);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1976,7 +1608,7 @@ $vf-presence-fill: #c05f00;
     cursor: default;
     box-shadow:
       0 10px 30px rgba(0, 0, 0, 0.28),
-      0 0 0 2px $vf2-orange;
+      0 0 0 2px $vf2-accent;
     font-size: 14px;
     line-height: 1.4;
     white-space: normal;
@@ -1988,8 +1620,8 @@ $vf-presence-fill: #c05f00;
     width: 14px;
     height: 14px;
     background: #fff;
-    border-left: 2px solid $vf2-orange;
-    border-top: 2px solid $vf2-orange;
+    border-left: 2px solid $vf2-accent;
+    border-top: 2px solid $vf2-accent;
     transform: rotate(45deg);
   }
   .vf-intro-title {
@@ -2015,7 +1647,7 @@ $vf-presence-fill: #c05f00;
     cursor: pointer;
   }
   .vf-intro-start {
-    background: $vf2-orange;
+    background: $vf2-accent;
     color: #222;
   }
   .vf-intro-later {
@@ -2052,12 +1684,6 @@ $vf-presence-fill: #c05f00;
 .vf-model-title {
   font-size: 14px;
   font-weight: 600;
-}
-.vf-model-stop {
-  display: flex;
-  .vf2-stop {
-    margin: 0 auto;
-  }
 }
 .vf-hw-link {
   padding: 0;
@@ -2155,7 +1781,7 @@ $vf-presence-fill: #c05f00;
   width: 30px;
   height: 30px;
   border: 0;
-  border-radius: 7px;
+  border-radius: $control-radius;
   background: transparent;
   color: var(--vf-muted);
   font-size: 16px;
@@ -2169,7 +1795,7 @@ $vf-presence-fill: #c05f00;
     color: var(--vf-ink);
   }
   &:focus-visible {
-    outline: 2px solid $vf2-orange;
+    outline: 2px solid var(--vf-ink);
   }
   &.vf-gear-dot::after {
     content: '';
@@ -2179,7 +1805,7 @@ $vf-presence-fill: #c05f00;
     width: 7px;
     height: 7px;
     border-radius: 50%;
-    background: $vf2-orange;
+    background: var(--vf-app-accent);
   }
 }
 .vf-menu-pop {
@@ -2192,7 +1818,7 @@ $vf-presence-fill: #c05f00;
   background: var(--vf-solid);
   color: var(--vf-ink);
   border: 1px solid var(--vf-line);
-  border-radius: 10px;
+  border-radius: $control-radius;
   box-shadow: 0 8px 28px rgba(0, 0, 0, 0.2);
   text-align: left;
   font-size: 13px;
@@ -2206,7 +1832,13 @@ $vf-presence-fill: #c05f00;
 .vf-select {
   flex: none;
   border: 1px solid var(--vf-control);
-  border-radius: 8px;
+  border-radius: $control-radius;
+  background: var(--vf-solid);
+  transition: background-color 0.2s ease;
+
+  &:hover {
+    background: var(--vf-line);
+  }
 
   &::after {
     right: 11px;
@@ -2216,10 +1848,10 @@ $vf-presence-fill: #c05f00;
   }
   select {
     padding: 4px 28px 4px 10px;
-    border-radius: 7px;
+    border-radius: $control-radius;
 
     &:focus-visible {
-      outline: 2px solid $vf2-orange;
+      outline: 2px solid var(--vf-ink);
     }
   }
 }
@@ -2229,23 +1861,29 @@ $vf-presence-fill: #c05f00;
   gap: 5px;
   padding: 5px 10px;
   border: 1px solid var(--vf-control);
-  border-radius: 16px;
+  border-radius: $control-radius;
   background: transparent;
   color: var(--vf-muted);
   font-size: 12px;
   font-weight: 600;
   line-height: 1.2;
+  box-shadow: none;
   cursor: pointer;
+  transition: background-color 0.2s ease;
+  &:hover {
+    background: var(--vf-line);
+  }
   i {
     font-size: 10px;
   }
   &.vf-chip-on {
-    border-color: $vf2-chip-on;
-    background: $vf2-chip-on;
-    color: #fff;
+    border-color: var(--vf-app-accent);
+    // A tint, so the text is as readable in every theme.
+    background: color-mix(in srgb, var(--vf-app-accent) 18%, transparent);
+    color: var(--vf-ink);
   }
   &:focus-visible {
-    outline: 2px solid $vf2-orange;
+    outline: 2px solid var(--vf-ink);
     outline-offset: 1px;
   }
 }
@@ -2274,7 +1912,7 @@ $vf-presence-fill: #c05f00;
   padding: 4px 14px;
   border: 0;
   background: none;
-  color: var(--vf-faint);
+  color: var(--vf-muted);
   font-size: 11px;
   text-align: left;
   cursor: pointer;
@@ -2317,11 +1955,11 @@ $vf-presence-fill: #c05f00;
   }
 }
 .vf-pick-value {
-  color: var(--vf-faint);
+  color: var(--vf-muted);
   font-size: 12px;
   font-weight: 600;
   &.vf-pick-value-on {
-    color: darken($vf2-orange, 8%);
+    color: var(--vf-ink);
   }
 }
 .vf-slider {
@@ -2339,8 +1977,8 @@ $vf-presence-fill: #c05f00;
     border-radius: 2px;
     background: linear-gradient(
       to right,
-      $vf2-orange 0,
-      $vf2-orange var(--vf-fill, 0%),
+      var(--vf-app-accent) 0,
+      var(--vf-app-accent) var(--vf-fill, 0%),
       var(--vf-control) var(--vf-fill, 0%),
       var(--vf-control) 100%
     );
@@ -2351,10 +1989,9 @@ $vf-presence-fill: #c05f00;
     width: 16px;
     height: 16px;
     margin-top: -6px;
-    border: 2px solid $vf2-orange;
+    border: 2px solid var(--vf-app-accent);
     border-radius: 50%;
     background: #fff;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
     transition: transform 0.1s;
   }
   &:active::-webkit-slider-thumb {
@@ -2364,7 +2001,8 @@ $vf-presence-fill: #c05f00;
     outline: 0;
   }
   &:focus-visible::-webkit-slider-thumb {
-    box-shadow: 0 0 0 3px rgba($vf2-orange, 0.3);
+    outline: 2px solid var(--vf-ink);
+    outline-offset: 1px;
   }
 }
 // Five ticks, one at every second stop, at the thumb's centre (8px in from each end).
@@ -2386,7 +2024,7 @@ $vf-presence-fill: #c05f00;
   padding: 0;
   border: 0;
   background: none;
-  color: var(--vf-faint);
+  color: var(--vf-muted);
   font: inherit;
   font-size: 11px;
   line-height: 1.3;
@@ -2410,13 +2048,13 @@ $vf-presence-fill: #c05f00;
   flex: none;
   padding: 3px 10px;
   border: 1px solid var(--vf-control);
-  border-radius: 4px;
+  border-radius: $control-radius;
   background: transparent;
   color: var(--vf-ink);
   font-size: 12px;
   cursor: pointer;
   &:hover:not(:disabled) {
-    border-color: $vf2-orange;
+    background: var(--vf-line);
   }
   &:disabled {
     color: var(--vf-faint);
@@ -2448,23 +2086,22 @@ $vf-presence-fill: #c05f00;
     height: 14px;
     border-radius: 50%;
     background: #fff;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
     transition: left 0.15s;
   }
   &.vf-sw-on {
-    background: $vf2-orange;
+    background: var(--vf-app-accent);
     &::after {
       left: 16px;
     }
   }
   &:focus-visible {
-    outline: 2px solid $vf2-orange;
+    outline: 2px solid var(--vf-ink);
     outline-offset: 2px;
   }
 }
 
-// Not listening (VoiceFollow.jsx): the start screen over its foot row, and the settings beside them.
-.vf-autopilot.is-idle.is-split {
+// The panel (VoiceFollow.jsx): what it shows over its bottom row, and while idle the settings beside them.
+.vf-autopilot.is-split {
   flex-direction: row;
   align-items: stretch;
   justify-content: flex-start;
@@ -2479,104 +2116,24 @@ $vf-presence-fill: #c05f00;
   min-width: 0;
   container: vf-main / inline-size;
 }
-.vf-ap-body {
+// The start screen (_autopilot-start.scss) and the verses, in one place.
+.vf-ap-view {
+  position: relative;
   display: flex;
   flex: 1 1 0;
   flex-direction: column;
-  align-items: center;
-  justify-content: safe center;
   min-height: 0;
-  overflow-y: auto;
-  padding: 8px 18px;
-  container: vf-start / size;
-
-  .vf-ap-start {
-    flex: none;
-    gap: 14px;
-    max-width: 380px;
-  }
-  .vf-ap-start-desc {
-    max-width: none;
-  }
-
-  // In a short pane the start screen gets smaller, so it fits without scrolling.
-  @container vf-start (max-height: 275px) {
-    .vf-ap-start:not(:has(.is-pill)) {
-      gap: 7px;
-    }
-    .vf-ap-mic:not(.is-pill) {
-      width: 46px;
-      height: 46px;
-      font-size: 19px;
-    }
-    .vf-ap-go {
-      margin-bottom: 0;
-      padding: 3px 17px;
-    }
-  }
-  // Beside the settings in the smallest pane (500px): only what is needed to start.
-  @container vf-start (max-width: 300px) and (max-height: 275px) {
-    .vf-ap-start-desc,
-    .vf-mic-warn-why {
-      display: none;
-    }
-  }
-}
-// The microphone card (MicAdvice.jsx): the picker and, while the input picked is the computer's own
-// microphone (or another that is not the mixer), a red warning joined under it.
-$vf-caution: #c0392b;
-.vf-mic-card {
-  box-sizing: border-box;
-  flex: none;
-  width: 100%;
-  border: 1px solid var(--vf-line);
-  border-radius: 10px;
-  background: var(--vf-card);
-  overflow: hidden;
-  text-align: left;
-
-  &.is-warning {
-    border-color: $vf-caution;
-  }
-}
-.vf-mic-warn {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 8px 12px;
-  background: $vf-caution;
-  color: #fff;
-}
-.vf-mic-warn-text {
-  flex: 1;
-  min-width: 0;
-  font-size: 12px;
-  line-height: 1.35;
-  b {
-    display: block;
-  }
-}
-.vf-mic-warn-how {
-  flex: none;
-  padding: 5px 11px;
-  border: 0;
-  border-radius: 8px;
-  background: #fff;
-  color: $vf-caution;
-  font-weight: 700;
-  white-space: nowrap;
-  cursor: pointer;
-
-  &:focus-visible {
-    outline: 2px solid #fff;
-    outline-offset: 2px;
-  }
 }
 
 // The foot row: the computer check's tick on the left (HwCheck.jsx), the help links in the middle.
 .vf-ap-foot {
   position: relative;
+  display: flex;
   flex: none;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: 40px; // as .vf-ap-bar, which takes its place: what is above does not move
   border-top: 1px solid var(--vf-line);
 }
 .vf-hw-tick {
@@ -2611,7 +2168,7 @@ $vf-caution: #c0392b;
     background: rgba(127, 127, 127, 0.16);
   }
   &:focus-visible {
-    outline: 2px solid $vf2-orange;
+    outline: 2px solid var(--vf-ink);
   }
   &:hover .vf-hw-tip,
   &:focus-visible .vf-hw-tip {
@@ -2709,8 +2266,43 @@ $vf-caution: #c0392b;
     padding: 5px 10px;
     font-size: 12px;
   }
+  // The Gurdwara Sahib details, as in the setup.
+  .vf-ap-field-box .fa {
+    color: var(--vf-muted);
+  }
+  .vf-ap-field input {
+    border-color: var(--vf-control);
+    border-radius: $control-radius;
+
+    &:focus {
+      border-color: var(--vf-ink);
+      box-shadow: none;
+    }
+  }
+  .vf-ap-field.is-wrong input {
+    border-color: $vf2-red;
+  }
+  .vf-ap-form-note {
+    color: var(--vf-muted);
+  }
   .vf-ap-form-buttons .vf2-switch {
     padding: 7px 16px;
+    border: 1px solid var(--vf-control);
+    border-radius: $control-radius;
+    background: transparent;
+
+    &:hover {
+      background: var(--vf-line);
+    }
+    &.is-primary {
+      border-color: var(--vf-ink);
+      color: var(--vf-on-ink);
+      background: var(--vf-ink);
+      box-shadow: none;
+    }
+    &:focus-visible {
+      outline-color: var(--vf-ink);
+    }
   }
   @media (max-height: 740px) {
     .vf-ap-form {
@@ -2737,13 +2329,8 @@ $vf-caution: #c0392b;
     padding-left: 12px;
   }
 }
-// Beside the settings in a small pane: the warning's button under its text, the links closer together.
+// Beside the settings in a small pane: the links closer together.
 @container vf-main (max-width: 300px) {
-  .vf-mic-warn {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 6px;
-  }
   .vf-help {
     gap: 10px;
     padding: 8px 6px 8px 32px;
@@ -2795,7 +2382,7 @@ button.vf-ap-side-title {
   cursor: pointer;
 
   &:focus-visible {
-    outline: 2px solid $vf2-orange;
+    outline: 2px solid var(--vf-ink);
     outline-offset: 3px;
   }
 }
@@ -2847,7 +2434,7 @@ button.vf-ap-side-title {
   margin: 0 -8px; // the highlight reaches a little past the controls above it
   padding: 8px;
   border: 0;
-  border-radius: 7px;
+  border-radius: $control-radius;
   background: none;
   box-shadow: none;
   color: var(--vf-ink);
@@ -2859,7 +2446,7 @@ button.vf-ap-side-title {
     background: rgba(127, 127, 127, 0.16);
   }
   &:focus-visible {
-    outline: 2px solid $vf2-orange;
+    outline: 2px solid var(--vf-ink);
   }
 
   @media (max-height: 800px) {
@@ -2873,7 +2460,7 @@ button.vf-ap-side-title {
   > .fa-map-marker,
   > svg {
     flex: none;
-    color: $vf2-orange;
+    color: var(--vf-muted);
     font-size: 15px;
   }
 }
@@ -2894,52 +2481,6 @@ button.vf-ap-side-title {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-// The form as the first screen (AutopilotGate.jsx): one field under the other, straight on the pane. It
-// gets smaller with the pane, so the button is always in view.
-.vf-autopilot.is-idle.is-details {
-  padding: 12px 18px;
-  container: vf-details / size;
-}
-.vf-ap-details {
-  gap: 12px;
-  max-width: 380px;
-
-  .vf-ap-start-desc {
-    max-width: none;
-  }
-  @container vf-details (min-height: 420px) {
-    gap: 18px;
-
-    .vf-ap-form {
-      gap: 14px;
-    }
-  }
-  @container vf-details (max-height: 325px) {
-    .vf-ap-form-note {
-      display: none;
-    }
-  }
-  @container vf-details (max-height: 290px) {
-    gap: 6px;
-
-    .vf-ap-start-desc {
-      display: none;
-    }
-    .vf-ap-form {
-      gap: 7px;
-    }
-    .vf-ap-field {
-      gap: 3px;
-    }
-    .vf-ap-field input {
-      height: 32px;
-    }
-    .vf-ap-form-buttons .vf2-switch {
-      padding: 7px 16px;
-    }
-  }
-}
-
 // The phone as the microphone (PhoneMic.jsx): a card under the microphone picker while "Phone (scan
 // a code)" is chosen, and a quiet note for an iPhone picked from the list.
 .vf-phone-note {
@@ -3082,8 +2623,8 @@ button.vf-ap-side-title {
     color: $vf2-orange;
   }
   .is-now & {
-    border-color: darken($vf-presence-fill, 3%);
-    background: darken($vf-presence-fill, 3%);
+    border-color: darken($vf-orange-deep, 3%);
+    background: darken($vf-orange-deep, 3%);
     color: #fff;
     font-weight: 700;
   }
@@ -3221,8 +2762,8 @@ button.vf-ap-side-title {
   --cg-mid: var(--vf-muted);
   --cg-good: var(--vf-good);
   --cg-accent: #{$vf2-chip-on};
-  --cg-accent-deep: #{$vf-presence-fill};
-  --cg-accent-text: #{$vf-presence-fill};
+  --cg-accent-deep: #{$vf-orange-deep};
+  --cg-accent-text: #{$vf-orange-deep};
   --cg-bad: #{$vf2-red};
   --cg-soft: #d6d6d6;
   --cg-tint: #ececec;

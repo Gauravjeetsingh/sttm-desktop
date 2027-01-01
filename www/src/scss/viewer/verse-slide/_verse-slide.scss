@@ -137,22 +137,32 @@
 
 // Quick Tools Styles
 
+// Space between the tools and the edges of the slide, the same on every side
+$slide-tools-gap: 4px;
+
 .slide-quicktools,
 .slide-paddingtools {
+  display: flex;
+  flex-direction: column;
   font-size: 12px;
   font-weight: bold;
-  height: 100%;
+  height: calc(100% - #{$slide-tools-gap * 2});
+  margin: $slide-tools-gap;
   position: fixed;
   width: 18%;
   max-width: 150px;
   z-index: 20;
 
   .single-display-mode & {
-    height: calc(100% - 56px);
+    height: calc(100% - #{30px + $slide-tools-gap * 2}); // under the workspace bar
+  }
+
+  .single-display-mode.win32 & {
+    height: calc(100% - #{56px + $slide-tools-gap * 2}); // and the title bar
   }
 
   &.hide-quicktools {
-    left: -18%;
+    left: calc(-18% - #{$slide-tools-gap});
   }
 }
 
@@ -168,16 +178,24 @@
 .paddingtool {
   &-header {
     background-color: #0000001a;
+    border-radius: $control-radius $control-radius 0 0;
+    cursor: pointer;
     display: flex;
     justify-content: space-around;
     padding: 6px;
+
+    // Closed: no panel under it
+    &:last-child {
+      border-radius: $control-radius;
+    }
   }
 
   &-body {
     background-color: $extra-light-grey;
+    border-radius: 0 0 $control-radius $control-radius;
     display: flex;
+    flex: 1; // ends at the bottom of the slide, so its lower corners show
     flex-direction: column;
-    height: 95%;
     opacity: 0.9;
     padding: 8px;
   }
@@ -192,6 +210,21 @@
 
   &-item {
     text-align: center;
+
+    select {
+      border-radius: $control-radius;
+      cursor: pointer;
+      display: block;
+      margin: 4px auto;
+      max-width: 100%;
+
+      // The dropdown's own margin is the space above the icons (the row and each icon
+      // in it have this class)
+      + .quicktool-icons,
+      + .quicktool-icons > .quicktool-icons {
+        padding-top: 0;
+      }
+    }
   }
 
   &-icons {
@@ -202,6 +235,7 @@
     & i {
       border: 1px solid rgba(0, 0, 0, 0.05);
       border-radius: 75px;
+      cursor: pointer;
       font-size: 16px;
       padding: 2px;
       height: 22px;

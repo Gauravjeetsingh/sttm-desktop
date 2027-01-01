@@ -18,6 +18,9 @@ const REQUEST_KEY = 'autopilotRequest';
 const RECHECK_MS = 6 * 60 * 60 * 1000;
 const REQUEST_TIMEOUT = 10000;
 
+// Only a build sends the details to our database; `npm start` and the tests, run from the code, never do.
+const isBuild = remote.app.isPackaged;
+
 const inTest = () => process.env.NODE_ENV === 'development';
 
 // In development, STTM_TEST_AUTOPILOT=open|signIn|waitlist|details|approval npm start shows that level
@@ -34,6 +37,7 @@ let last = null; // the server's last answer
 const showRequest = () => {
   if (!state) return;
   const shown = requestState(store.get(REQUEST_KEY));
+  if (!isBuild) shown.sent = shown.filled; // never sent, which is not for want of internet
   if (inTest() && process.env.STTM_TEST_AUTOPILOT_APPROVED) shown.approved = shown.filled;
   state.getActions().app.setAutopilotRequest(shown);
 };
@@ -66,9 +70,10 @@ const send = createSender({
   onChange: showRequest,
 });
 
-// Save the details in our database (accessRequest.js); the reply says if this computer is approved.
+// Save the details in our database (accessRequest.js); the reply says if this computer is approved. Run
+// from the code nothing is sent, so a request is never approved: STTM_TEST_AUTOPILOT_APPROVED=1 shows it.
 const sendRequest = async () => {
-  if (!testAnswer()) await send();
+  if (isBuild && !testAnswer()) await send();
 };
 
 /**
@@ -78,12 +83,12 @@ const sendRequest = async () => {
  */
 export const saveAutopilotRequest = (details) => {
   const saved = store.get(REQUEST_KEY);
-  store.set(
-    REQUEST_KEY,
-    requestState(saved).filled
-      ? editRequest(saved, details)
-      : { ...details, id: window.crypto.randomUUID(), filledAt: Date.now() },
-  );
+  const { local, ...kept } = requestState(saved).filled
+    ? editRequest(saved, details)
+    : { ...details, id: window.crypto.randomUUID(), filledAt: Date.now() };
+  // `local`: given to a run from the code. A build on this computer, which may share the saved data,
+  // does not send them either.
+  store.set(REQUEST_KEY, isBuild ? kept : { ...kept, local: true });
   showRequest();
   return sendRequest();
 };

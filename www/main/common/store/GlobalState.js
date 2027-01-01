@@ -56,17 +56,11 @@ const GlobalState = createStore({
     autopilotWaitlistUrl: '',
     // The details asked the first time (voice-follow/accessRequest.js): given, sent to us, approved by us.
     autopilotRequest: { filled: false, sent: false, approved: false },
-    // The details were just given: Khalis Autopilot starts by itself, once, when its panel is on screen
-    // (after the welcome). Kept for this app run only; VoiceFollow.jsx clears it as it starts.
+    // The setup was just finished: Khalis Autopilot starts by itself, once, when its panel is on screen.
+    // Kept for this app run only; VoiceFollow.jsx clears it as it starts.
     autopilotStartAsked: false,
     // The settings beside the Autopilot start screen: '' (closed) | 'main' | 'advanced' | 'details'.
     autopilotSettingsView: '',
-    // Khalis Autopilot asks whether somebody is watching (voice-follow/components/presence.js):
-    // '' | 'ask' | 'unanswered' | 'urgent' | 'fix'.
-    autopilotPresence: '',
-    setAutopilotPresence: action((state, payload) => {
-      state.autopilotPresence = payload || '';
-    }),
     setOverlayScreen: action((state, payload) => {
       state.overlayScreen = payload;
     }),

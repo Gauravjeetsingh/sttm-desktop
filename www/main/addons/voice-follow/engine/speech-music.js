@@ -60,6 +60,9 @@ async function fetchFile() {
   return file;
 }
 
+// What is to be downloaded, { source, dest }, or null when it is here (prefetch.js).
+const missingFile = () => (isComplete(filePath()) ? null : { source: SOURCE, dest: filePath() });
+
 // What is still to be downloaded, in MB (0 = nothing).
 const downloadMb = () => (isComplete(filePath()) ? 0 : Math.round(BYTES / 1e6));
 
@@ -121,4 +124,4 @@ async function classify(raw, sampleRate) {
 
 const loaded = () => !!session;
 
-module.exports = { ensure, fetchFile, downloadMb, classify, loaded };
+module.exports = { ensure, fetchFile, missingFile, downloadMb, classify, loaded };

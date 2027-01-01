@@ -1,0 +1,543 @@
+// The frame of the Autopilot setup and its welcome, details and review steps (AutopilotSetup.jsx). Neutral:
+// no orange here. Sizes follow the pane, and only the body scrolls, so the buttons are always in view.
+.vf-autopilot.vf-setup-screen {
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+  container: vf-setup / size;
+  font-family: $body-font-family;
+
+  :focus-visible {
+    outline: 2px solid var(--vf-ink);
+    outline-offset: 2px;
+  }
+
+  > .vf-setup-dl {
+    width: auto;
+    margin: 0 12px 12px;
+  }
+
+  // The app's pill buttons inside a step.
+  .vf2-switch {
+    border-radius: $control-radius;
+  }
+}
+.vf-setup-screen .vf2-switch.is-primary,
+.vf-ap-card.is-pending .vf2-switch.is-primary {
+  border-color: var(--vf-ink);
+  color: var(--vf-on-ink);
+  background: var(--vf-ink);
+  box-shadow: none;
+}
+.vf-ap-card.is-pending {
+  .vf2-switch {
+    border-radius: $control-radius;
+  }
+  .vf-ap-badge {
+    color: var(--vf-ink);
+    background: var(--vf-line);
+  }
+}
+
+.vf-setup {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  padding: clamp(20px, 8cqh, 44px) 12%;
+
+  // The download under it takes its room.
+  &:has(+ .vf-setup-dl) {
+    padding-top: 14px;
+    padding-bottom: 12px;
+  }
+}
+// A step fills the pane: heading at the top, buttons at the bottom, its content in the room between.
+.vf-setup-step {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  max-width: 720px;
+  height: 100%;
+  min-height: 0;
+  max-height: 460px;
+}
+.vf-setup-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.vf-setup-title {
+  margin: 0;
+  color: var(--vf-ink);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+// The themes' own h2 look is not for these.
+.vf-autopilot.vf-setup-screen h2 {
+  border: 0;
+  color: var(--vf-ink);
+  box-shadow: none;
+  text-shadow: none;
+}
+// It takes the focus only for the keyboard to go on from here.
+.vf-setup-screen .vf-setup-title:focus-visible {
+  outline: none;
+}
+.vf-setup-count {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  color: var(--vf-muted);
+  font-size: 12px;
+}
+.vf-setup-bars {
+  display: flex;
+  gap: 4px;
+
+  i {
+    width: 18px;
+    height: 3px;
+    border-radius: 2px;
+    background: var(--vf-control);
+
+    &.is-done {
+      background: var(--vf-ink);
+    }
+  }
+}
+.vf-setup-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  // Room for the focus ring, which the scrolling would cut.
+  margin: 0 -4px;
+  padding: 4px;
+  overflow-y: auto;
+
+  // In the middle while it fits, from the top when it scrolls.
+  > * {
+    flex: none;
+    margin-top: auto;
+    margin-bottom: auto;
+  }
+}
+.vf-setup-buttons {
+  display: flex;
+  flex: none;
+  gap: 10px;
+
+  > .vf-setup-button {
+    flex: 1 1 0;
+    padding-top: 10px;
+    padding-bottom: 10px;
+    font-size: 14px;
+  }
+  > .is-primary {
+    flex-grow: 2;
+  }
+}
+.vf-setup-button {
+  flex: none;
+  padding: 9px 18px;
+  border: 1px solid var(--vf-control);
+  border-radius: $control-radius;
+  color: var(--vf-ink);
+  background: transparent;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+
+  &:hover {
+    background: var(--vf-line);
+  }
+
+  &.is-primary {
+    border-color: var(--vf-ink);
+    color: var(--vf-on-ink);
+    background: var(--vf-ink);
+
+    &:hover {
+      opacity: 0.88;
+    }
+  }
+
+  &:disabled,
+  &:disabled:hover {
+    opacity: 0.4;
+    cursor: default;
+  }
+}
+
+// Welcome
+.vf-setup.is-welcome {
+  gap: 14px;
+  padding-right: 0; // the wave goes from edge to edge
+  padding-left: 0;
+  overflow-y: auto;
+  text-align: center;
+
+  // Centred while it fits, from the top when it scrolls.
+  justify-content: flex-start;
+  > :first-child {
+    margin-top: auto;
+  }
+  > :last-child {
+    margin-bottom: auto;
+  }
+  > * {
+    flex: none;
+  }
+
+  > .vf-setup-button {
+    min-width: 164px;
+    padding: 10px 28px;
+    font-size: 14px;
+  }
+}
+.vf-setup-hero {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  align-self: stretch;
+  height: clamp(84px, 42cqh, 190px);
+}
+.vf-setup-wave {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  // It fades out around the title.
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 12%,
+    transparent 28%,
+    transparent 72%,
+    #000 88%,
+    transparent
+  );
+
+  path {
+    stroke: var(--vf-ink);
+    stroke-width: 2px;
+    stroke-linecap: round;
+    opacity: 0.45;
+    vector-effect: non-scaling-stroke;
+    transform-origin: 50% 50%;
+    animation: vf-setup-wave 3.5s ease-in-out infinite alternate;
+  }
+}
+@keyframes vf-setup-wave {
+  from {
+    transform: scaleY(0.72);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+.vf-setup-welcome-title {
+  position: relative;
+  color: var(--vf-ink);
+  font-size: clamp(22px, 5.2cqw, 44px);
+  line-height: 1.2;
+
+  h2 {
+    margin: 0;
+    font-size: inherit;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: inherit;
+  }
+  // Under the end of the title, which stays in the middle of the wave.
+  span {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    color: var(--vf-muted);
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: clamp(14px, 0.42em, 20px);
+    font-style: italic;
+    line-height: 1.3;
+  }
+}
+.vf-setup-lead {
+  max-width: 420px;
+  margin: 0;
+  color: var(--vf-muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+// The steps to come: numbers in circles, joined by a line.
+.vf-setup-plan {
+  display: flex;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+
+  li {
+    position: relative;
+    width: 24px;
+    margin: 0;
+    border: 1px solid var(--vf-control);
+    border-radius: 50%;
+    color: var(--vf-muted);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 22px;
+    text-align: center;
+
+    & + li {
+      margin-left: 46px;
+
+      &::before {
+        content: '';
+        position: absolute;
+        top: 50%;
+        right: calc(100% + 1px);
+        width: 46px;
+        height: 1px;
+        background: var(--vf-control);
+      }
+    }
+  }
+}
+
+// Details: the name on its own row, then email and phone side by side.
+.vf-setup-screen .vf-ap-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 12px;
+  width: 100%;
+  max-width: none;
+
+  > :first-child,
+  > .vf-ap-form-note {
+    grid-column: 1 / -1;
+  }
+  .vf-ap-field-box > .fa,
+  .vf-ap-field-box > svg {
+    display: none;
+  }
+  .vf-ap-field {
+    gap: 6px;
+    color: var(--vf-ink);
+    font-size: 13px;
+  }
+  .vf-ap-field input {
+    height: 40px;
+    padding-left: 12px;
+    border-color: var(--vf-control);
+    border-radius: $control-radius;
+    background: var(--vf-solid);
+
+    &:focus {
+      border-color: var(--vf-ink);
+      outline: none;
+      box-shadow: 0 0 0 1px var(--vf-ink);
+    }
+  }
+  .vf-ap-form-note {
+    max-width: 410px;
+    margin: 0;
+    color: var(--vf-muted);
+    font-size: 13px;
+    line-height: 1.45;
+    text-align: left;
+  }
+}
+
+// Review
+.vf-setup-review {
+  ul {
+    margin: 0 0 14px;
+    padding: 0;
+    list-style: none;
+  }
+  li,
+  .vf-setup-group {
+    display: flex;
+    gap: 12px;
+    margin: 0;
+
+    > .fa,
+    > svg {
+      flex: none;
+      width: 18px;
+      margin-top: 2px;
+      color: var(--vf-muted);
+      font-size: 16px;
+      text-align: center;
+    }
+    > div {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+  }
+  li + li {
+    margin-top: 12px;
+  }
+  b,
+  span {
+    display: block;
+    line-height: 1.4;
+  }
+  b {
+    color: var(--vf-ink);
+    font-size: 14px;
+    font-weight: 600;
+  }
+  span {
+    color: var(--vf-muted);
+    font-size: 13px;
+  }
+}
+.vf-setup-review .vf-setup-group {
+  align-items: center;
+  padding: 10px 12px;
+  border: 1px solid var(--vf-line);
+  border-radius: $control-radius;
+  background: var(--vf-card);
+
+  > .fa,
+  > svg {
+    margin-top: 0;
+  }
+  > .vf-setup-button {
+    padding: 7px 12px;
+    font-size: 12px;
+  }
+}
+
+@container vf-setup (max-width: 600px) {
+  .vf-setup {
+    padding-right: 24px;
+    padding-left: 24px;
+  }
+}
+@container vf-setup (max-width: 420px) {
+  .vf-setup {
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+  .vf-setup-bars {
+    display: none;
+  }
+}
+@container vf-setup (max-height: 430px) {
+  .vf-setup.is-welcome {
+    gap: 10px;
+  }
+  .vf-setup-review {
+    ul {
+      margin-bottom: 8px;
+    }
+    li + li {
+      margin-top: 6px;
+    }
+    b {
+      font-size: 13px;
+    }
+    span {
+      font-size: 12px;
+    }
+    .vf-setup-group {
+      padding: 6px 12px;
+    }
+  }
+  // The download as one line and its bar.
+  .vf-autopilot.vf-setup-screen > .vf-setup-dl {
+    margin-bottom: 10px;
+    padding: 7px 12px;
+  }
+  .vf-setup-dl-bar + .vf-setup-dl-note {
+    display: none;
+  }
+}
+@container vf-setup (max-height: 330px) {
+  .vf-setup,
+  .vf-setup:has(+ .vf-setup-dl) {
+    padding-top: 10px;
+    padding-bottom: 10px;
+  }
+  .vf-setup-step {
+    gap: 6px;
+  }
+  .vf-setup-title {
+    font-size: 18px;
+  }
+  .vf-setup-button,
+  .vf-setup-buttons > .vf-setup-button {
+    padding: 7px 16px;
+    font-size: 13px;
+  }
+  .vf-setup-screen .vf-ap-form {
+    gap: 8px 12px;
+
+    .vf-ap-field {
+      gap: 3px;
+    }
+    .vf-ap-field input {
+      height: 34px;
+    }
+    .vf-ap-form-note {
+      font-size: 12px;
+      line-height: 1.35;
+    }
+  }
+}
+// A small window: only the first review point keeps its explanation, so that the group is in view.
+@container vf-setup (max-height: 300px) {
+  .vf-setup,
+  .vf-setup:has(+ .vf-setup-dl) {
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+  .vf-setup-step {
+    gap: 2px;
+  }
+  .vf-setup-button,
+  .vf-setup-buttons > .vf-setup-button {
+    padding: 5px 16px;
+  }
+  .vf-autopilot.vf-setup-screen > .vf-setup-dl {
+    margin-bottom: 6px;
+    padding: 4px 12px;
+  }
+  .vf-setup-review {
+    ul {
+      margin-bottom: 4px;
+    }
+    .vf-setup-group {
+      padding: 3px 12px;
+
+      > .vf-setup-button {
+        padding: 4px 12px;
+      }
+    }
+    li + li span,
+    .vf-setup-group span {
+      display: none;
+    }
+    li + li {
+      margin-top: 2px;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vf-setup-wave path {
+    animation: none;
+  }
+}

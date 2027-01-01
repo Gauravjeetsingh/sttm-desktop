@@ -1,6 +1,6 @@
 // Who uses Khalis Autopilot here: Gurdwara Sahib, email and phone number, one of the last two being enough
-// (../accessRequest.js). Asked once on the Autopilot tab (AutopilotGate.jsx), and edited from there while
-// approval is awaited, or from the settings (AutopilotSettingsPanel.jsx).
+// (../accessRequest.js). Asked once in the setup (AutopilotSetup.jsx), and edited from there, while approval
+// is awaited (AutopilotGate.jsx), or from the settings (AutopilotSettingsPanel.jsx).
 import React, { useState } from 'react';
 import PropTypes from 'prop-types';
 import { i18n } from '../../../common/i18n';
@@ -32,21 +32,29 @@ const FIELDS = [
   },
 ];
 
-// button: the text key of the submit button. onCancel: only when editing details given before.
-const DetailsForm = ({ button, onSaved, onCancel }) => {
+// formId: the buttons are outside the form, and the one that sends it names this id. Otherwise `button` is
+// the text key of its own submit button, beside Cancel. onSaving: the details are right and about to be
+// saved; onSaved: they are.
+const DetailsForm = ({ formId, button, onSaving, onSaved, onCancel }) => {
   const [given, setGiven] = useState(savedAutopilotDetails); // empty the first time
   const [wrong, setWrong] = useState([]);
   const onSubmit = (event) => {
     event.preventDefault();
     const checked = checkDetails(given);
     setWrong(checked.wrong);
-    if (checked.wrong.length) return;
+    if (checked.wrong.length) {
+      // To the first field to put right (neither email nor phone: the email).
+      const first = FIELDS.findIndex(({ name }) => checked.wrong.includes(name));
+      event.currentTarget.querySelectorAll('input')[first < 0 ? 1 : first].focus();
+      return;
+    }
+    if (onSaving) onSaving();
     saveAutopilotRequest(checked.details);
-    onSaved();
+    if (onSaved) onSaved();
   };
 
   return (
-    <form className="vf-ap-form" onSubmit={onSubmit} noValidate>
+    <form id={formId} className="vf-ap-form" onSubmit={onSubmit} noValidate>
       {FIELDS.map(({ name, type = 'text', icon, label, hint }, index) => {
         // With neither an email nor a phone number, both are marked and the email says why.
         const noContact = name !== 'gurdwara' && wrong.includes('contact');
@@ -77,24 +85,27 @@ const DetailsForm = ({ button, onSaved, onCancel }) => {
           </label>
         );
       })}
-      <div className="vf-ap-form-buttons">
-        {onCancel && (
+      {formId ? (
+        <div className="vf-ap-form-note">{t('DETAILS_DESC')}</div>
+      ) : (
+        <div className="vf-ap-form-buttons">
           <button type="button" className="vf2-switch" onClick={onCancel}>
             {t('DETAILS_CANCEL')}
           </button>
-        )}
-        <button type="submit" className="vf2-switch is-primary">
-          {t(button)}
-        </button>
-      </div>
-      {!onCancel && <div className="vf-ap-form-note">{t('DETAILS_PRIVACY')}</div>}
+          <button type="submit" className="vf2-switch is-primary">
+            {t(button)}
+          </button>
+        </div>
+      )}
     </form>
   );
 };
 
 DetailsForm.propTypes = {
-  button: PropTypes.string.isRequired,
-  onSaved: PropTypes.func.isRequired,
+  formId: PropTypes.string,
+  button: PropTypes.string,
+  onSaving: PropTypes.func,
+  onSaved: PropTypes.func,
   onCancel: PropTypes.func,
 };
 

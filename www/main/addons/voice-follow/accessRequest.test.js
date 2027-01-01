@@ -247,3 +247,9 @@ test('sender: on request it asks at each check until approved', async () => {
   assert.equal(at.sent[0].approved, false);
   assert.equal(at.saved.approved, true);
 });
+
+test('details given to a run from the code are never sent', () => {
+  const saved = { gurdwara: 'Test', email: 'a@b.co', phone: '', filledAt: 1, local: true };
+  assert.equal(needsSending(saved, 'open', '1.0.0'), false);
+  assert.equal(needsSending(saved, 'approval', '1.0.0'), false);
+});

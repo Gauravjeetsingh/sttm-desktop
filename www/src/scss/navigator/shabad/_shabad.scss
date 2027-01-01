@@ -55,6 +55,7 @@
       padding: 0px 0.9em;
       margin: unset;
       background-color: $dull-blue;
+      border-radius: $control-radius;
       margin-right: 12px;
       position: relative;
 
@@ -77,6 +78,7 @@
 
     .clear-pane-btn {
       background-color: transparent;
+      border-radius: $control-radius;
       color: inherit;
       cursor: pointer;
       font-size: 14px;

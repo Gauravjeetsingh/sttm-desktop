@@ -1,0 +1,127 @@
+// The device step of the Autopilot setup (SetupDevice.jsx): the computer and the microphone's level, around
+// the microphone card (_autopilot-mic.scss). Inside .vf-autopilot, whose --vf-* colors it uses.
+.vf-setup-device {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  color: var(--vf-ink);
+  font-size: 13px;
+  line-height: 1.4;
+  text-align: left;
+}
+// Under the heading it belongs to; the microphone is in the middle of the room left.
+.vf-setup-body > .vf-setup-device {
+  flex: 1 0 auto;
+  margin: 0;
+
+  > .vf-sd-card {
+    margin-top: auto;
+  }
+  > :last-child {
+    margin-bottom: auto;
+  }
+}
+.vf-sd-computer {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-top: -4px;
+  color: var(--vf-muted);
+  font-weight: 500;
+
+  &.is-good {
+    color: var(--vf-good);
+  }
+  &.is-care > :first-child {
+    color: var(--vf-care);
+  }
+}
+.vf-sd-level {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 16px;
+  padding: 10px 0;
+  border-top: 1px solid var(--vf-line);
+  color: var(--vf-muted);
+}
+.vf-sd-bars {
+  display: flex;
+  flex: 1;
+  gap: 3px;
+
+  i {
+    flex: 1;
+    max-width: 12px;
+    aspect-ratio: 1;
+    border-radius: 2px;
+    background: var(--vf-control);
+
+    &.is-lit {
+      background: var(--vf-ink);
+    }
+  }
+}
+// Single display: a short pane.
+@container vf-setup (max-height: 430px) {
+  .vf-setup:has(+ .vf-setup-dl) .vf-setup-step {
+    gap: 7px;
+  }
+  .vf-setup-device {
+    gap: 10px;
+
+    .vf2-switch {
+      padding: 6px 12px;
+    }
+  }
+  .vf-sd-level {
+    padding: 7px 0;
+  }
+  .vf-sd-notice {
+    padding: 7px 10px;
+  }
+}
+// A small window: only what has to be decided here, so the advice and its button stay in view.
+@container vf-setup (max-height: 300px) {
+  .vf-setup-device {
+    gap: 6px;
+
+    .vf-sd-computer.is-good,
+    .vf-sd-label,
+    .vf-sd-level > span:first-child,
+    .vf-sd-advice .vf-sd-text span {
+      display: none;
+    }
+    .vf-sd-card:not(.vf-sd-notice) {
+      display: flex;
+    }
+    .vf-sd-input {
+      flex: 1;
+      min-width: 0;
+
+      select {
+        height: 34px;
+        padding-top: 7px;
+      }
+    }
+    .vf-sd-level {
+      flex: 0 0 110px;
+      margin: 0 12px 0 0;
+      padding: 0;
+      border-top: 0;
+    }
+    .vf-sd-tone {
+      align-self: center;
+    }
+    .vf-sd-bars i:not(:nth-child(3n)) {
+      display: none;
+    }
+    .vf-sd-notice {
+      padding: 4px 10px;
+    }
+    .vf2-switch {
+      padding: 4px 12px;
+    }
+  }
+}

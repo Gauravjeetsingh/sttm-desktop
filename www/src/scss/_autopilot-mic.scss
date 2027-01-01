@@ -1,0 +1,242 @@
+// The microphone on the start screen and in the setup (MicCard.jsx, MicAdvice.jsx): the card with the input
+// picker, what stands in for it, and what to know about that input. Inside .vf-autopilot, whose --vf-*
+// colors it uses.
+.vf-sd-card,
+.vf-sd-advice {
+  box-sizing: border-box;
+  width: 100%;
+  color: var(--vf-ink);
+  font-size: 13px;
+  line-height: 1.4;
+  text-align: left;
+
+  .vf2-switch {
+    border-radius: $control-radius;
+    font-size: 13px;
+    white-space: nowrap;
+
+    .fa-book {
+      margin-right: 4px;
+    }
+  }
+}
+.vf-sd-card {
+  border: 1px solid var(--vf-control);
+  border-radius: $control-radius;
+  background: var(--vf-card);
+}
+// The whole row is the select; the icon, its name and the arrow lie on it.
+.vf-sd-input {
+  position: relative;
+  display: block;
+  margin: 0;
+  color: var(--vf-ink);
+
+  > .fa,
+  > svg,
+  .vf-sd-label {
+    position: absolute;
+    z-index: 1;
+    pointer-events: none;
+  }
+  > .fa,
+  > svg {
+    top: 50%;
+    transform: translateY(-50%);
+  }
+  .fa-microphone {
+    left: 16px;
+    width: 18px;
+    font-size: 18px;
+    text-align: center;
+  }
+  .fa-angle-down {
+    right: 16px;
+  }
+  .vf-sd-label {
+    top: 9px;
+    left: 48px;
+    color: var(--vf-muted);
+    font-size: 12px;
+    line-height: 16px;
+  }
+  select {
+    display: block;
+    width: 100%;
+    height: 58px;
+    margin: 0;
+    padding: 23px 40px 7px 48px;
+    border: 0;
+    border-radius: $control-radius;
+    color: inherit;
+    background: transparent;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 20px;
+    text-overflow: ellipsis;
+    appearance: none;
+    box-shadow: none;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+
+    &:hover:not(:disabled) {
+      background: var(--vf-surface);
+    }
+    &:disabled {
+      opacity: 0.6;
+      cursor: default;
+    }
+    &:focus-visible {
+      outline: 2px solid var(--vf-ink);
+      outline-offset: -1px;
+    }
+  }
+  option {
+    font-weight: 400;
+  }
+}
+.vf-sd-text {
+  flex: 1 1 180px;
+  min-width: 0;
+
+  b,
+  span {
+    display: block;
+  }
+  b {
+    font-weight: 600;
+  }
+  span {
+    color: var(--vf-muted);
+  }
+}
+// The buttons go under the text where the pane is narrow.
+.vf-sd-notice,
+.vf-sd-advice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  padding: 10px 12px;
+}
+.vf-sd-notice .fa-microphone-slash {
+  color: var(--vf-muted);
+  font-size: 18px;
+}
+.vf-sd-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+// Not a box: a line about the card above it.
+.vf-sd-advice {
+  padding: 0;
+
+  .vf-sd-tone {
+    align-self: flex-start;
+    line-height: 18px;
+  }
+  .vf2-switch {
+    border: 1px solid var(--vf-control);
+    color: var(--vf-ink);
+    background: var(--vf-solid);
+
+    &:hover {
+      background: var(--vf-line);
+    }
+  }
+  &.is-care .vf-sd-tone,
+  &.is-care .vf-sd-text b {
+    color: var(--vf-alert);
+  }
+}
+
+// The short guide (MixerGuide.jsx), over everything as the connection guide is (.vf-cg-shade).
+.vf-mg-shade {
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(4px);
+}
+.vf-mg {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 430px;
+  max-height: 100%;
+  overflow-y: auto;
+  padding: 22px 24px 24px;
+  border: 1px solid var(--vf-line);
+  border-radius: 14px;
+  outline: none;
+  color: var(--vf-muted);
+  background: var(--vf-solid);
+  box-shadow: 0 10px 34px rgba(0, 0, 0, 0.2);
+  font-family: $body-font-family;
+  font-size: 15px;
+  line-height: 1.5;
+  text-align: left;
+
+  button {
+    font-family: inherit;
+
+    &:focus-visible {
+      outline: 2px solid var(--vf-ink);
+      outline-offset: 2px;
+    }
+  }
+  h2 {
+    margin: 0;
+    border: 0;
+    color: var(--vf-ink);
+    box-shadow: none;
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    text-shadow: none;
+  }
+  ol {
+    margin: 10px 0 0;
+    padding: 0 0 0 20px;
+  }
+  li {
+    margin: 0 0 12px;
+  }
+  b {
+    color: var(--vf-ink);
+    font-weight: 700;
+  }
+  p {
+    margin: 16px 0 0;
+    font-size: 14px;
+  }
+}
+.vf-mg-head,
+.vf-mg-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.vf-mg-head .vf-cg-close {
+  margin-right: -8px;
+}
+.vf-mg-foot {
+  margin-top: 18px;
+
+  .vf-setup-button {
+    padding: 9px 20px;
+    font-size: 15px;
+  }
+}
+.vf-mg-back {
+  padding: 9px 2px;
+  border: 0;
+  color: var(--vf-ink);
+  background: none;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
